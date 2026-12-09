@@ -18,7 +18,7 @@
             <div class="ico"><i class="bi bi-bell"></i></div>
             <div>
                 <div class="rk-sub">Keterlambatan</div>
-                <div class="fs-4 fw-bold">{{ $belumDibaca }}</div>
+                <div class="fs-4 fw-bold">{{ $totalKeterlambatan }}</div>
             </div>
         </div>
     </div>

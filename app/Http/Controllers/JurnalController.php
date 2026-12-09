@@ -13,8 +13,7 @@ use Illuminate\Validation\Rule;
 
 class JurnalController extends Controller
 {
-    // ---------- ADMIN ----------
-
+    // admin jurnal: tampilkan daftar periode jurnal
     public function adminIndex()
     {
         $jurnals = Jurnal::with('creator')
@@ -24,6 +23,7 @@ class JurnalController extends Controller
         return view('admin.jurnal.index', compact('jurnals'));
     }
 
+    // admin jurnal: buat draft periode jurnal baru
     public function adminStore(Request $request)
     {
         $validatedData = $request->validate([
@@ -60,6 +60,7 @@ class JurnalController extends Controller
         return back()->with('success', 'Jurnal berhasil dibuat (belum di-confirm).');
     }
 
+    // admin jurnal: ubah nama dan rentang tanggal periode jurnal
     public function adminUpdate(Request $request, $id)
     {
         $jurnal = Jurnal::findOrFail($id);
@@ -97,6 +98,7 @@ class JurnalController extends Controller
         return back()->with('success', "Jurnal {$jurnal->nama} berhasil diperbarui.");
     }
 
+    // admin jurnal: konfirmasi jurnal agar aktif di halaman siswa
     public function confirm($id)
     {
         $jurnal = Jurnal::findOrFail($id);
@@ -113,6 +115,7 @@ class JurnalController extends Controller
         return back()->with('success', "Jurnal {$jurnal->nama} berhasil di-confirm dan sekarang tampil di halaman siswa.");
     }
 
+    // admin jurnal: hapus periode jurnal beserta isiannya
     public function destroy($id)
     {
         $jurnal = Jurnal::findOrFail($id);
@@ -122,8 +125,9 @@ class JurnalController extends Controller
         return back()->with('success', "Jurnal {$nama} berhasil dihapus.");
     }
 
-    // ---------- SISWA ----------
+    //siswa
 
+    // siswa jurnal karakter: tampilkan rekap jurnal harian dan mingguan siswa
     public function index(Request $request)
     {
         $user = $request->user();
@@ -186,13 +190,17 @@ class JurnalController extends Controller
                 ->where('periode_id', $selectedJurnal->id)
                 ->get();
 
-            $jurnalsByKey = $isians->keyBy(fn (JurnalIsian $j) => $j->pembiasaan_id . '_' . $j->tanggal->format('Y-m-d'));
+            $jurnalsByKey = $isians->keyBy(function (JurnalIsian $j) {
+                return $j->pembiasaan_id . '_' . $j->tanggal->format('Y-m-d');
+            });
             $infaksByJenis = $isians->whereNotNull('jenis_infak')->keyBy('jenis_infak');
             $mingguanByPembiasaan = $isians->keyBy('pembiasaan_id');
 
             $totalHarianWajib = $pembiasaans->where('tipe', Pembiasaan::TIPE_HARIAN)->count() * count($hariJurnal);
             $terisiHarian = $isians->whereNull('jenis_infak')
-                ->filter(fn ($j) => $pembiasaans->firstWhere('id', $j->pembiasaan_id)?->tipe === Pembiasaan::TIPE_HARIAN)
+                ->filter(function ($j) use ($pembiasaans) {
+                    return $pembiasaans->firstWhere('id', $j->pembiasaan_id)?->tipe === Pembiasaan::TIPE_HARIAN;
+                })
                 ->count();
 
             $terisiMingguan = $mingguans->filter(function ($m) use ($mingguanByPembiasaan, $infaksByJenis) {
@@ -222,6 +230,7 @@ class JurnalController extends Controller
         ));
     }
 
+    // siswa jurnal karakter: simpan isian pembiasaan harian dan mingguan
     public function store(Request $request)
     {
         $user = $request->user();
@@ -289,7 +298,9 @@ class JurnalController extends Controller
         $saksi = $request->validate([
             'jenis_saksi' => ['required', Rule::in(JurnalIsian::JENIS_SAKSI)],
             'nama_saksi' => [
-                Rule::requiredIf(fn () => $request->input('jenis_saksi') !== 'Orang Tua'),
+                Rule::requiredIf(function () use ($request) {
+                    return $request->input('jenis_saksi') !== 'Orang Tua';
+                }),
                 'nullable',
                 'string',
                 'max:100',
@@ -318,6 +329,7 @@ class JurnalController extends Controller
         return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
     }
 
+    // siswa jurnal karakter: simpan atau perbarui laporan infak (maksimal 1 kali per periode)
     private function simpanInfak(
         Request $request,
         int $userId,
@@ -328,23 +340,14 @@ class JurnalController extends Controller
     ) {
         $jenisInfak = JurnalIsian::INFAK_PAGI_BERBAGI;
 
-        $sudahAda = JurnalIsian::where('user_id', $userId)
-            ->where('periode_id', $jurnal->id)
-            ->where('jenis_infak', $jenisInfak)
-            ->exists();
-
-        if ($sudahAda) {
-            return redirect()
-                ->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id])
-                ->with('error', "Laporan {$pembiasaan->nama} pada jurnal ini sudah terkunci (maksimal 1 laporan per jurnal).");
-        }
-
         $validatedData = $melaksanakan
             ? $request->validate([
                 'nominal' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
                 'jenis_saksi' => ['required', Rule::in(JurnalIsian::JENIS_SAKSI)],
                 'nama_saksi' => [
-                    Rule::requiredIf(fn () => $request->input('jenis_saksi') !== 'Orang Tua'),
+                    Rule::requiredIf(function () use ($request) {
+                        return $request->input('jenis_saksi') !== 'Orang Tua';
+                    }),
                     'nullable',
                     'string',
                     'max:100',
@@ -360,25 +363,23 @@ class JurnalController extends Controller
             ])
             : [];
 
-        try {
-            JurnalIsian::create([
+        JurnalIsian::updateOrCreate(
+            [
                 'user_id' => $userId,
                 'periode_id' => $jurnal->id,
+                'jenis_infak' => $jenisInfak,
+            ],
+            [
                 'pembiasaan_id' => $pembiasaan->id,
                 'tanggal' => $tanggal->toDateString(),
                 'melaksanakan' => $melaksanakan,
-                'jenis_infak' => $jenisInfak,
                 'nominal' => $melaksanakan ? $validatedData['nominal'] : 0,
                 'jenis_saksi' => $melaksanakan ? $validatedData['jenis_saksi'] : null,
                 'nama_saksi' => ($melaksanakan && $validatedData['jenis_saksi'] !== 'Orang Tua')
                     ? trim((string) $validatedData['nama_saksi'])
                     : null,
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            return redirect()
-                ->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id])
-                ->with('error', "Laporan {$pembiasaan->nama} pada jurnal ini sudah ada.");
-        }
+            ]
+        );
 
         return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
     }

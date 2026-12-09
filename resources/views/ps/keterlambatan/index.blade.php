@@ -50,11 +50,14 @@
 
     <div class="col-lg-8">
         <div class="rk-card">
-            <div class="rk-card-head">
+            <div class="rk-card-head flex-wrap gap-2">
                 <div>
                     <h2>Riwayat Keterlambatan Rayon Binaan</h2>
                     <div class="rk-sub">Data siswa yang terlambat pada Rayon binaan Anda</div>
                 </div>
+                <a href="{{ route('ps.export.keterlambatan') }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+                </a>
             </div>
             @if ($riwayat->isEmpty())
                 <div class="rk-card-pad">

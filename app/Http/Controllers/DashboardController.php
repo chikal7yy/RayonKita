@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    // admin dashboard: statistik pembiasaan, grafik keterlambatan, dan peringkat infak
     public function admin(Request $request)
     {
         $jurnals = Jurnal::orderByDesc('tanggal_mulai')->get();
@@ -63,16 +64,22 @@ class DashboardController extends Controller
         $statistikKeterlambatan = $this->statistikKeterlambatan($selectedJurnal, $urutanTelat);
 
         $keterlambatanQuery = Keterlambatan::query()
-            ->when($selectedJurnal, fn ($q) => $q->whereBetween('tanggal', [
-                $selectedJurnal->tanggal_mulai->toDateString(),
-                $selectedJurnal->tanggal_akhir->toDateString(),
-            ]))
-            ->when($rayonId, fn ($q) => $q->where('rayon_id', $rayonId));
+            ->when($selectedJurnal, function ($q) use ($selectedJurnal) {
+                return $q->whereBetween('tanggal', [
+                    $selectedJurnal->tanggal_mulai->toDateString(),
+                    $selectedJurnal->tanggal_akhir->toDateString(),
+                ]);
+            })
+            ->when($rayonId, function ($q) use ($rayonId) {
+                return $q->where('rayon_id', $rayonId);
+            });
 
         $totalKeterlambatan = (clone $keterlambatanQuery)->count();
         $totalSiswaTerlambat = (clone $keterlambatanQuery)->distinct('siswa_id')->count('siswa_id');
         $keterlambatanHariIni = Keterlambatan::whereDate('tanggal', now()->toDateString())
-            ->when($rayonId, fn ($q) => $q->where('rayon_id', $rayonId))
+            ->when($rayonId, function ($q) use ($rayonId) {
+                return $q->where('rayon_id', $rayonId);
+            })
             ->count();
 
         return view('admin.dashboard', compact(
@@ -95,6 +102,7 @@ class DashboardController extends Controller
         ));
     }
 
+    // ps dashboard: statistik pembiasaan dan ringkasan siswa rayon binaan
     public function ps(Request $request)
     {
         $ps = $request->user();
@@ -119,7 +127,9 @@ class DashboardController extends Controller
                 ->whereIn('u.rayon_id', $rayonIds)
                 ->whereNotNull('j.jenis_infak')
                 ->where('j.melaksanakan', true)
-                ->when($jurnalId, fn ($q) => $q->where('j.periode_id', $jurnalId))
+                ->when($jurnalId, function ($q) use ($jurnalId) {
+                    return $q->where('j.periode_id', $jurnalId);
+                })
                 ->sum('j.nominal');
 
         $pembiasaanStats = Pembiasaan::query()
@@ -153,7 +163,11 @@ class DashboardController extends Controller
         $siswaStats = $ps->siswaBinaan()
             ->with('rayon')
             ->withCount([
-                'jurnals as total_jurnal' => fn ($q) => $q->when($jurnalId, fn ($jq) => $jq->where('periode_id', $jurnalId)),
+                'jurnals as total_jurnal' => function ($q) use ($jurnalId) {
+                    return $q->when($jurnalId, function ($jq) use ($jurnalId) {
+                        return $jq->where('periode_id', $jurnalId);
+                    });
+                },
                 'keterlambatans as total_terlambat',
             ])
             ->orderBy('name')
@@ -171,10 +185,11 @@ class DashboardController extends Controller
         ));
     }
 
+    // siswa dashboard: info rayon, notifikasi keterlambatan, progres jurnal, dan jadwal piket
     public function siswa(Request $request)
     {
         $siswa = $request->user()->load('rayon.ps');
-        $belumDibaca = $siswa->keterlambatans()->whereNull('read_at')->count();
+        $totalKeterlambatan = $siswa->keterlambatans()->count();
 
         $jurnals = Jurnal::confirmed()
             ->orderByDesc('tanggal_mulai')
@@ -218,13 +233,14 @@ class DashboardController extends Controller
         return view('siswa.dashboard', compact(
             'siswa',
             'jurnalCards',
-            'belumDibaca',
+            'totalKeterlambatan',
             'jadwalPiket',
             'daftarHari'
         ));
     }
 
-    private function peringkatInfak(?int $jurnalId, string $urutan = 'desc')
+    // admin grafik/tabel: hitung peringkat total nominal infak per rayon
+    public function peringkatInfak(?int $jurnalId, string $urutan = 'desc')
     {
         return Rayon::query()
             ->leftJoin('tb_users as u', 'tb_rayons.id', '=', 'u.rayon_id')
@@ -249,7 +265,8 @@ class DashboardController extends Controller
             ->get();
     }
 
-    private function statistikKeterlambatan(?Jurnal $jurnal, string $urutan = 'desc')
+    // admin grafik/tabel: hitung jumlah keterlambatan dan siswa terlambat per rayon
+    public function statistikKeterlambatan(?Jurnal $jurnal, string $urutan = 'desc')
     {
         return Rayon::query()
             ->leftJoin('tb_keterlambatans as k', function ($join) use ($jurnal) {

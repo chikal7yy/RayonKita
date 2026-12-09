@@ -41,7 +41,7 @@
     </div>
 </div>
 
-{{-- Rayon Binaan & Filter Periode --}}
+{{-- Rayon Binaan & Filter jurnal --}}
 <div class="rk-card mb-4">
     <div class="rk-card-head flex-wrap">
         <div>
@@ -51,13 +51,18 @@
             </div>
         </div>
         @if ($jurnals->isNotEmpty())
-            <form method="GET" action="{{ route('ps.dashboard') }}" class="d-flex align-items-center gap-2">
-                <select name="jurnal_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                    @foreach ($jurnals as $j)
-                        <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>{{ $j->nama }}</option>
-                    @endforeach
-                </select>
-            </form>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <form method="GET" action="{{ route('ps.dashboard') }}" class="d-flex align-items-center gap-2">
+                    <select name="jurnal_id" class="form-select form-select-sm" onchange="this.form.submit()">
+                        @foreach ($jurnals as $j)
+                            <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>{{ $j->nama }}</option>
+                        @endforeach
+                    </select>
+                </form>
+                <a href="{{ route('ps.export.mingguan', ['jurnal_id' => $jurnalId]) }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+                </a>
+            </div>
         @endif
     </div>
     <div class="rk-card-pad">

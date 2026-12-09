@@ -9,31 +9,6 @@ class PembiasaanSeeder extends Seeder
 {
     public function run(): void
     {
-        $dihapus = [
-            'salat_subuh',
-            'zikir_pagi',
-            'salat_zuhur',
-            'salat_asar',
-            'zikir_sore',
-            'salat_magrib',
-            'salat_isya',
-            'tidur_sebelum_22',
-            'bangun_sebelum_05',
-            'makan_gizi_seimbang',
-            'minum_air_putih',
-            'peregangan',
-            'grooming_diri',
-            'membawa_tumbler',
-            'merapikan_area_belajar',
-            'memilah_sampah',
-            'kelompok_belajar',
-            'berbincang_keluarga',
-            'infak_pagi_berbagi',
-            'infak_masjid',
-        ];
-
-        Pembiasaan::whereIn('kode', $dihapus)->delete();
-
         $items = [
             // Harian
             ['kode' => 'salat_malam', 'nama' => 'Salat Malam', 'tipe' => 'harian', 'kategori' => 'keagamaan', 'has_detail' => true, 'urutan' => 1],

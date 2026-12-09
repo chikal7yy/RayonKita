@@ -1,12 +1,13 @@
 <?php
 
+use App\Http\Controllers\AdminExportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ExportController;
 use App\Http\Controllers\JadwalPiketController;
 use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KeterlambatanController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PsExportController;
 use App\Http\Controllers\RayonController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,11 +23,13 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-    Route::get('/dashboard', fn () => redirect()->route(auth()->user()->role . '.dashboard'))
-        ->name('dashboard');
+    Route::get('/dashboard', function () {
+        return redirect()->route(auth()->user()->role . '.dashboard');
+    })->name('dashboard');
 
-    Route::get('/profil', [ProfileController::class, 'show'])->name('profile');
-    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::get('/profil', function () {
+        return redirect()->route(auth()->user()->role . '.profile');
+    })->name('profile');
 });
 
 // Admin
@@ -43,8 +46,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('rayon', [RayonController::class, 'index'])->name('rayon.index');
     Route::get('rayon/{id}', [RayonController::class, 'show'])->name('rayon.show');
 
-    Route::get('export', [ExportController::class, 'index'])->name('export.index');
-    Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
+    Route::get('export/download', [AdminExportController::class, 'download'])->name('export.download');
+    Route::get('export/infak', [AdminExportController::class, 'infak'])->name('export.infak');
+    Route::get('export/keterlambatan', [AdminExportController::class, 'keterlambatan'])->name('export.keterlambatan');
+
+    Route::get('profil', [ProfileController::class, 'admin'])->name('profile');
+    Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
 // Pembimbing Siswa (PS)
@@ -57,6 +64,13 @@ Route::middleware(['auth', 'role:ps'])->prefix('ps')->name('ps.')->group(functio
     Route::get('jadwal-piket', [JadwalPiketController::class, 'psIndex'])->name('jadwal.index');
     Route::post('jadwal-piket', [JadwalPiketController::class, 'store'])->name('jadwal.store');
     Route::delete('jadwal-piket/{id}', [JadwalPiketController::class, 'destroy'])->name('jadwal.destroy');
+
+    Route::get('export/mingguan', [PsExportController::class, 'mingguan'])->name('export.mingguan');
+    Route::get('export/jadwal-piket', [PsExportController::class, 'jadwalPiket'])->name('export.jadwal_piket');
+    Route::get('export/keterlambatan', [PsExportController::class, 'keterlambatan'])->name('export.keterlambatan');
+
+    Route::get('profil', [ProfileController::class, 'ps'])->name('profile');
+    Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
 // Siswa
@@ -67,7 +81,9 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::post('jurnal', [JurnalController::class, 'store'])->name('jurnal.store');
 
     Route::get('keterlambatan', [KeterlambatanController::class, 'siswaIndex'])->name('keterlambatan.index');
-    Route::post('keterlambatan/dibaca', [KeterlambatanController::class, 'markAllRead'])->name('keterlambatan.dibaca');
 
     Route::get('jadwal-piket', [JadwalPiketController::class, 'siswaIndex'])->name('jadwal.index');
+
+    Route::get('profil', [ProfileController::class, 'siswa'])->name('profile');
+    Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });

@@ -75,11 +75,14 @@
 
 {{-- Grafik & Ringkasan Semua Pembiasaan --}}
 <div class="rk-card mb-4">
-    <div class="rk-card-head">
+    <div class="rk-card-head flex-wrap gap-2">
         <div>
             <h2>Statistik Pelaksanaan Pembiasaan</h2>
             <div class="rk-sub">Jumlah siswa unik &amp; total pelaksanaan untuk setiap pembiasaan</div>
         </div>
+        <a href="{{ route('admin.export.download', ['jurnal_id' => $jurnalId, 'rayon_id' => $rayonId]) }}" class="btn btn-sm btn-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
     </div>
     <div class="rk-card-pad">
         <div style="height: 300px;" class="mb-4">
@@ -166,6 +169,9 @@
                         <option value="desc" @selected($urutanInfak === 'desc')>Terbanyak</option>
                         <option value="asc" @selected($urutanInfak === 'asc')>Sedikit</option>
                     </select>
+                    <a href="{{ route('admin.export.infak', ['jurnal_id' => $jurnalId, 'urutan_infak' => $urutanInfak]) }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Export
+                    </a>
                 </form>
             </div>
             <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
@@ -219,6 +225,9 @@
                         <option value="desc" @selected($urutanTelat === 'desc')>Terbanyak</option>
                         <option value="asc" @selected($urutanTelat === 'asc')>Sedikit</option>
                     </select>
+                    <a href="{{ route('admin.export.keterlambatan', ['jurnal_id' => $jurnalId, 'urutan_telat' => $urutanTelat]) }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Export
+                    </a>
                 </form>
             </div>
             <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">

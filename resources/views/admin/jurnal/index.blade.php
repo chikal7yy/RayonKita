@@ -23,17 +23,17 @@
                     <div class="mb-3">
                         <label for="nama" class="form-label small fw-semibold">Nama Jurnal</label>
                         <input type="text" id="nama" name="nama" value="{{ old('nama') }}"
-                               class="form-control" placeholder="Contoh: Minggu 1" required>
+                            class="form-control" placeholder="Contoh: Minggu 1" required>
                     </div>
                     <div class="mb-3">
                         <label for="tanggal_mulai" class="form-label small fw-semibold">Tanggal Mulai</label>
                         <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}"
-                               class="form-control" required>
+                            class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label for="tanggal_akhir" class="form-label small fw-semibold">Tanggal Akhir</label>
                         <input type="date" id="tanggal_akhir" name="tanggal_akhir" value="{{ old('tanggal_akhir') }}"
-                               class="form-control" required>
+                            class="form-control" required>
                     </div>
                     <button type="submit" class="btn btn-success w-100">
                         <i class="bi bi-plus-circle me-1"></i>Simpan Draft Jurnal
@@ -85,7 +85,7 @@
                                     <td class="text-end">
                                         @if (! $jurnal->is_confirmed)
                                             <form action="{{ route('admin.jurnal.confirm', $jurnal->id) }}" method="POST" class="d-inline"
-                                                  onsubmit="return confirm('Confirm jurnal {{ $jurnal->nama }}? Setelah di-confirm, jurnal akan muncul di halaman siswa.')">
+                                                onsubmit="return confirm('Confirm jurnal {{ $jurnal->nama }}? Setelah di-confirm, jurnal akan muncul di halaman siswa.')">
                                                 @csrf
                                                 @method('PATCH')
                                                 <button type="submit" class="btn btn-sm btn-success">
@@ -103,7 +103,7 @@
                                             <i>edit</i>
                                         </button>
                                         <form action="{{ route('admin.jurnal.destroy', $jurnal->id) }}" method="POST" class="d-inline"
-                                              onsubmit="return confirm('Hapus jurnal {{ $jurnal->nama }}? Semua data isian jurnal ini juga akan terhapus.')">
+                                            onsubmit="return confirm('Hapus jurnal {{ $jurnal->nama }}? Semua data isian jurnal ini juga akan terhapus.')">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger" title="Hapus Jurnal">

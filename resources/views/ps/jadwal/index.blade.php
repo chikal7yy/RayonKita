@@ -61,11 +61,14 @@
 
         <div class="col-lg-8">
             <div class="rk-card">
-                <div class="rk-card-head">
+                <div class="rk-card-head flex-wrap gap-2">
                     <div>
                         <h2>Jadwal Piket — {{ $selectedRayon->nama_rayon }}</h2>
                         <div class="rk-sub">Daftar petugas piket mingguan</div>
                     </div>
+                    <a href="{{ route('ps.export.jadwal_piket', ['rayon_id' => $selectedRayon->id]) }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+                    </a>
                 </div>
                 <div class="rk-card-pad">
                     <div class="row g-3">

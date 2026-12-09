@@ -15,14 +15,12 @@ class Keterlambatan extends Model
         'rayon_id',
         'tanggal',
         'jam',
-        'read_at',
     ];
 
     protected function casts(): array
     {
         return [
             'tanggal' => 'date',
-            'read_at' => 'datetime',
         ];
     }
 

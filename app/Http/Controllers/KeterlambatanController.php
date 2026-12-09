@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 
 class KeterlambatanController extends Controller
 {
+    // ps keterlambatan: tampilkan form catat dan riwayat keterlambatan rayon binaan
     public function psIndex(Request $request)
     {
         $ps = $request->user();
@@ -27,6 +28,7 @@ class KeterlambatanController extends Controller
         return view('ps.keterlambatan.index', compact('siswas', 'riwayat'));
     }
 
+    // ps keterlambatan: simpan catatan keterlambatan siswa rayon binaan
     public function psStore(Request $request)
     {
         $ps = $request->user();
@@ -43,7 +45,7 @@ class KeterlambatanController extends Controller
             'jam.required' => 'Jam keterlambatan wajib diisi.',
         ]);
 
-        // Pastikan siswa berada di Rayon binaan PS ini
+        // siswa{rayon}
         $siswa = User::where('role', User::ROLE_SISWA)
             ->whereIn('rayon_id', $rayonIds)
             ->find($validatedData['siswa_id']);
@@ -63,6 +65,7 @@ class KeterlambatanController extends Controller
         return back()->with('success', "Keterlambatan {$siswa->name} berhasil dicatat.");
     }
 
+    // siswa keterlambatan: tampilkan riwayat dan notifikasi keterlambatan siswa
     public function siswaIndex(Request $request)
     {
         $items = Keterlambatan::with(['ps', 'rayon'])
@@ -72,14 +75,5 @@ class KeterlambatanController extends Controller
             ->get();
 
         return view('siswa.keterlambatan', compact('items'));
-    }
-
-    public function markAllRead(Request $request)
-    {
-        Keterlambatan::where('siswa_id', $request->user()->id)
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
-
-        return back()->with('success', 'Semua notifikasi keterlambatan ditandai sudah dibaca.');
     }
 }

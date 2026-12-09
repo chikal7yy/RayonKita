@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Profil')
+@section('title', 'Profil Siswa')
 
 @section('content')
 <div class="row g-3">
@@ -26,16 +26,14 @@
                 <dt class="col-5 text-secondary fw-semibold">Peran</dt>
                 <dd class="col-7">{{ $user->roleLabel() }}</dd>
 
-                @if ($user->isSiswa())
-                    <dt class="col-5 text-secondary fw-semibold">Rayon</dt>
-                    <dd class="col-7">{{ $user->rayon?->nama_rayon ?? '-' }}</dd>
+                <dt class="col-5 text-secondary fw-semibold">Rayon</dt>
+                <dd class="col-7">{{ $user->rayon?->nama_rayon ?? '-' }}</dd>
 
-                    <dt class="col-5 text-secondary fw-semibold">Pembimbing Siswa</dt>
-                    <dd class="col-7">{{ $user->rayon?->ps?->name ?? '-' }}</dd>
+                <dt class="col-5 text-secondary fw-semibold">Pembimbing Siswa</dt>
+                <dd class="col-7">{{ $user->rayon?->ps?->name ?? '-' }}</dd>
 
-                    <dt class="col-5 text-secondary fw-semibold">Total Keterlambatan</dt>
-                    <dd class="col-7">{{ $jumlahTerlambat }} kali</dd>
-                @endif
+                <dt class="col-5 text-secondary fw-semibold">Total Keterlambatan</dt>
+                <dd class="col-7">{{ $jumlahTerlambat }} kali</dd>
             </dl>
         </div>
     </div>
@@ -49,35 +47,15 @@
                 </div>
             </div>
             <div class="rk-card-pad">
-                @if ($user->isSiswa())
-                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <div>
-                            <div class="fw-semibold">Riwayat Keterlambatan Anda</div>
-                            <div class="rk-sub">Tercatat {{ $jumlahTerlambat }} kali keterlambatan</div>
-                        </div>
-                        <a href="{{ route('siswa.keterlambatan.index') }}" class="btn btn-sm btn-outline-success">
-                            <i class="bi bi-bell me-1"></i>Lihat Riwayat
-                        </a>
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <div class="fw-semibold">Riwayat Keterlambatan Anda</div>
+                        <div class="rk-sub">Tercatat {{ $jumlahTerlambat }} kali keterlambatan</div>
                     </div>
-                @elseif ($user->isPs())
-                    <div class="fw-semibold mb-2">Rayon Binaan</div>
-                    @if ($user->rayonBinaan->isEmpty())
-                        <div class="rk-sub">Belum ada Rayon binaan.</div>
-                    @else
-                        <ul class="list-group list-group-flush">
-                            @foreach ($user->rayonBinaan as $r)
-                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                                    <span class="fw-semibold">{{ $r->nama_rayon }}</span>
-                                    <span class="badge text-bg-light border">{{ $r->siswas_count }} siswa</span>
-                                </li>
-                            @endforeach
-                        </ul>
-                    @endif
-                @else
-                    <div class="rk-sub">
-                        Anda login sebagai <strong>Admin</strong> dengan akses penuh ke Periode Jurnal, Daftar Rayon (read-only), Statistik Dashboard, dan Export Excel.
-                    </div>
-                @endif
+                    <a href="{{ route('siswa.keterlambatan.index') }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-bell me-1"></i>Lihat Riwayat
+                    </a>
+                </div>
             </div>
         </div>
 
@@ -94,7 +72,7 @@
                     <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
                 @endif
 
-                <form action="{{ route('profile.password') }}" method="POST">
+                <form action="{{ route('siswa.profile.password') }}" method="POST">
                     @csrf
                     @method('PUT')
                     <div class="mb-3">

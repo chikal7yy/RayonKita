@@ -2,7 +2,15 @@
 <html lang="id">
 <head>
     <title>@yield('title', 'RayonKita') - RayonKita</title>
-    @include('partials.head')
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
 </head>
 <body>
@@ -31,11 +39,6 @@
                         <li>
                             <a href="{{ route('admin.rayon.index') }}" class="{{ request()->routeIs('admin.rayon.*') ? 'active' : '' }}">
                                 <i class="bi bi-diagram-3"></i><span>Rayon</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('admin.export.index') }}" class="{{ request()->routeIs('admin.export.*') ? 'active' : '' }}">
-                                <i class="bi bi-file-earmark-excel"></i><span>Export Excel</span>
                             </a>
                         </li>
                     @elseif (auth()->user()->isPs())
@@ -82,7 +85,7 @@
                         <span>Keluar</span>
                     </button>
                     @if (Auth::check())
-                        <a href="{{ route('profile') }}" class="text-decoration-none text-reset d-flex align-items-center gap-2" title="Profil">
+                        <a href="{{ route(auth()->user()->role . '.profile') }}" class="text-decoration-none text-reset d-flex align-items-center gap-2" title="Profil">
                             <span class="rk-avatar" style="width:36px;height:36px;font-size:.85rem;flex-shrink:0;">
                                 {{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 2)) }}
                             </span>
@@ -132,7 +135,7 @@
             @yield('content')
         </main>
 
-        @if (request()->routeIs('profile'))
+        @if (request()->routeIs('*.profile'))
             <footer class="rk-footer">
                 <div>&copy; {{ date('Y') }} <strong>RayonKita</strong> &middot; Sistem Jurnal Karakter &amp; Monitoring Rayon</div>
                 <div>Pembinaan Karakter Siswa</div>

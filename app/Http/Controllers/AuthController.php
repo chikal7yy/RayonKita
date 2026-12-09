@@ -9,11 +9,13 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    // semua role: tampilkan halaman login
     public function showLogin(): View
     {
         return view('login');
     }
 
+    // semua role: proses autentikasi login dan redirect sesuai role
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -38,6 +40,7 @@ class AuthController extends Controller
             ->with('success', 'Berhasil masuk ke akun.');
     }
 
+    // semua role: keluar dari akun dan hapus sesi
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();

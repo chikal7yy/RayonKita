@@ -8,12 +8,6 @@
 </div>
 @else
 @php
-$kategoriLabel = [
-'keagamaan' => 'Keagamaan',
-'kesehatan' => 'Kesehatan',
-'kelingkungan' => 'Kelingkungan',
-'kewargaan' => 'Kewargaan',
-];
 $hariSingkat = [
 1 => 'Sn', 2 => 'Sl', 3 => 'Rb', 4 => 'Km', 5 => 'Jm', 6 => 'Sb', 7 => 'Mg',
 ];
@@ -174,11 +168,6 @@ $hariSingkat = [
                         <span class="badge {{ $entry->melaksanakan ? 'text-bg-light border text-success' : 'text-bg-light border text-secondary' }} ms-1">
                             {{ $entry->melaksanakan ? 'Melaksanakan' : 'Tidak melaksanakan' }}
                         </span>
-                        @if ($isInfak)
-                        <span class="badge text-bg-secondary ms-1">
-                            <i class="bi bi-lock-fill me-1"></i>Terkunci
-                        </span>
-                        @endif
                         @else
                         <span class="badge text-bg-warning">
                             <i class="bi bi-exclamation-circle me-1"></i>Belum Diisi
@@ -203,11 +192,7 @@ $hariSingkat = [
                         @endif
                     </td>
                     <td class="text-end">
-                        @if ($isInfak && $entry)
-                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled>
-                            <i class="bi bi-lock me-1"></i>Terkunci
-                        </button>
-                        @elseif ($entry)
+                        @if ($entry)
                         <button type="button" class="btn btn-sm btn-outline-secondary"
                             onclick="bukaModalMingguan({{ $item->id }}, @js($item->nama), {{ $isInfak ? 'true' : 'false' }}, '{{ $entry?->tanggal?->toDateString() ?? '' }}', {{ $entry ? ($entry->melaksanakan ? '1' : '0') : 'null' }}, '{{ $entry?->nominal ?? '' }}', @js($entry?->jenis_saksi ?? ''), @js($entry?->nama_saksi ?? ''))">
                             <i class="bi bi-pencil me-1"></i>Ubah

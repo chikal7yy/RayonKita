@@ -10,6 +10,7 @@ use Illuminate\Validation\Rule;
 
 class JadwalPiketController extends Controller
 {
+    // ps jadwal piket: tampilkan form dan daftar jadwal piket rayon binaan
     public function psIndex(Request $request)
     {
         $ps = $request->user();
@@ -38,6 +39,7 @@ class JadwalPiketController extends Controller
         ));
     }
 
+    // ps jadwal piket: tambah siswa ke jadwal piket harian rayon binaan
     public function store(Request $request)
     {
         $ps = $request->user();
@@ -73,6 +75,7 @@ class JadwalPiketController extends Controller
             ->with('success', "Jadwal piket {$siswa->name} berhasil ditambahkan.");
     }
 
+    // ps jadwal piket: hapus siswa dari jadwal piket rayon binaan
     public function destroy(Request $request, $id)
     {
         $jadwal = JadwalPiket::findOrFail($id);
@@ -90,6 +93,7 @@ class JadwalPiketController extends Controller
             ->with('success', 'Jadwal piket berhasil dihapus.');
     }
 
+    // siswa jadwal piket: tampilkan jadwal piket mingguan rayon siswa
     public function siswaIndex(Request $request)
     {
         $siswa = $request->user()->load('rayon');

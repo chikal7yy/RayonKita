@@ -7,21 +7,36 @@ use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
-    public function show(Request $request)
+    // admin: tampilkan halaman profil admin
+    public function admin(Request $request)
     {
         $user = $request->user();
 
-        if ($user->isSiswa()) {
-            $user->load('rayon.ps');
-        } elseif ($user->isPs()) {
-            $user->load(['rayonBinaan' => fn ($q) => $q->withCount('siswas')->orderBy('nama_rayon')]);
-        }
-
-        $jumlahTerlambat = $user->isSiswa() ? $user->keterlambatans()->count() : 0;
-
-        return view('profile', compact('user', 'jumlahTerlambat'));
+        return view('admin.profile', compact('user'));
     }
 
+    // ps: tampilkan halaman profil pembimbing siswa
+    public function ps(Request $request)
+    {
+        $user = $request->user()->load([
+            'rayonBinaan' => function ($q) {
+                return $q->withCount('siswas')->orderBy('nama_rayon');
+            },
+        ]);
+
+        return view('ps.profile', compact('user'));
+    }
+
+    // siswa: tampilkan halaman profil siswa
+    public function siswa(Request $request)
+    {
+        $user = $request->user()->load('rayon.ps');
+        $jumlahTerlambat = $user->keterlambatans()->count();
+
+        return view('siswa.profile', compact('user', 'jumlahTerlambat'));
+    }
+
+    // semua role: perbarui password akun sendiri
     public function updatePassword(Request $request)
     {
         $validatedData = $request->validate([
