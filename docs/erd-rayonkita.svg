@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 870" width="1320" height="870" font-family="Inter, 'Segoe UI', Arial, sans-serif">
+  <defs>
+    <!-- Subtle grid background -->
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+    </pattern>
+
+    <!-- Crow's Foot Markers -->
+    <!-- "One" marker: perpendicular bar -->
+    <marker id="one" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <line x1="6" y1="1" x2="6" y2="11" stroke="#64748b" stroke-width="1.8"/>
+    </marker>
+    <!-- "Many" marker: crow's foot -->
+    <marker id="many" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M 1,7 L 12,2 M 1,7 L 12,7 M 1,7 L 12,12" fill="none" stroke="#64748b" stroke-width="1.6"/>
+    </marker>
+
+    <!-- Soft card shadow -->
+    <filter id="cardShadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1320" height="870" fill="#f8fafc"/>
+  <rect width="1320" height="870" fill="url(#grid)"/>
+
+  <!-- Title -->
+  <text x="50" y="26" font-size="14" font-weight="700" fill="#334155">ERD RayonKita (Sesuai Struktur Migrasi Database Saat Ini)</text>
+
+  <!-- ==================== RELATIONSHIPS (UNDERLAY) ==================== -->
+  <!-- tb_users.id -> tb_rayons.ps_id -->
+  <line x1="150" y1="292" x2="150" y2="355" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_rayons.id -> tb_users.rayon_id -->
+  <line x1="255" y1="355" x2="255" y2="292" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_users.id -> tb_jurnals.user_id -->
+  <line x1="360" y1="95" x2="505" y2="95" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_pembiasaans.id -> tb_jurnals.pembiasaan_id -->
+  <line x1="960" y1="150" x2="825" y2="150" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_periodes.id -> tb_jurnals.periode_id -->
+  <polyline points="960,425 890,425 890,176 825,176" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_users.id -> tb_periodes.created_by -->
+  <polyline points="360,120 435,120 435,450 960,450" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_users.id -> tb_keterlambatans.siswa_id & ps_id -->
+  <polyline points="50,95 22,95 22,630 50,630" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <polyline points="22,630 22,656 50,656" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#many)"/>
+
+  <!-- tb_rayons.id -> tb_keterlambatans.rayon_id -->
+  <line x1="205" y1="502" x2="205" y2="575" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_rayons.id -> tb_jadwal_pikets.rayon_id -->
+  <polyline points="360,475 455,475 455,585 505,585" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+
+  <!-- tb_users.id -> tb_jadwal_pikets.siswa_id & created_by -->
+  <polyline points="360,145 415,145 415,615 505,615" fill="none" stroke="#64748b" stroke-width="1.6" marker-start="url(#one)" marker-end="url(#many)"/>
+  <polyline points="415,615 415,642 505,642" fill="none" stroke="#64748b" stroke-width="1.6" marker-end="url(#many)"/>
+
+  <!-- ==================== TABLE 1: tb_users ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="50" y="45" width="310" height="247" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+    <path d="M 50,55 Q 50,45 60,45 L 350,45 Q 360,45 360,55 L 360,80 L 50,80 Z" fill="#dbeafe"/>
+    <text x="205" y="68" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e40af">tb_users</text>
+    <line x1="50" y1="80" x2="360" y2="80" stroke="#bfdbfe" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="62" y="102" font-weight="700" fill="#d97706">PK</text><text x="86" y="102" font-weight="600" fill="#0f172a">id</text><text x="348" y="102" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="62" y="124" font-weight="700" fill="#0284c7">FK</text><text x="86" y="124" font-weight="600" fill="#0f172a">rayon_id</text><text x="348" y="124" text-anchor="end" fill="#64748b">bigint?</text>
+    <text x="86" y="146" fill="#0f172a">name</text><text x="348" y="146" text-anchor="end" fill="#64748b">varchar(255)</text>
+    <text x="86" y="168" fill="#0f172a">email</text><text x="348" y="168" text-anchor="end" fill="#64748b">varchar(255) UQ</text>
+    <text x="86" y="190" fill="#0f172a">password</text><text x="348" y="190" text-anchor="end" fill="#64748b">varchar(255)</text>
+    <text x="86" y="212" fill="#0f172a">role</text><text x="348" y="212" text-anchor="end" fill="#64748b">enum('admin','ps','siswa')</text>
+    <text x="86" y="234" fill="#0f172a">remember_token</text><text x="348" y="234" text-anchor="end" fill="#64748b">varchar(100)?</text>
+    <text x="86" y="256" fill="#0f172a">created_at</text><text x="348" y="256" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="86" y="278" fill="#0f172a">updated_at</text><text x="348" y="278" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 2: tb_rayons ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="50" y="355" width="310" height="147" rx="10" fill="#ffffff" stroke="#f9a8d4" stroke-width="1.5"/>
+    <path d="M 50,365 Q 50,355 60,355 L 350,355 Q 360,355 360,365 L 360,390 L 50,390 Z" fill="#fce7f3"/>
+    <text x="205" y="378" text-anchor="middle" font-size="13.5" font-weight="700" fill="#9d174d">tb_rayons</text>
+    <line x1="50" y1="390" x2="360" y2="390" stroke="#fbcfe8" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="62" y="412" font-weight="700" fill="#d97706">PK</text><text x="86" y="412" font-weight="600" fill="#0f172a">id</text><text x="348" y="412" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="62" y="434" font-weight="700" fill="#0284c7">FK</text><text x="86" y="434" font-weight="600" fill="#0f172a">ps_id</text><text x="348" y="434" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="86" y="456" fill="#0f172a">nama_rayon</text><text x="348" y="456" text-anchor="end" fill="#64748b">varchar(255) UQ</text>
+    <text x="86" y="478" fill="#0f172a">created_at / updated_at</text><text x="348" y="478" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 3: tb_keterlambatans ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="50" y="575" width="310" height="225" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5"/>
+    <path d="M 50,585 Q 50,575 60,575 L 350,575 Q 360,575 360,585 L 360,610 L 50,610 Z" fill="#fef3c7"/>
+    <text x="205" y="598" text-anchor="middle" font-size="13.5" font-weight="700" fill="#b45309">tb_keterlambatans</text>
+    <line x1="50" y1="610" x2="360" y2="610" stroke="#fde68a" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="62" y="632" font-weight="700" fill="#d97706">PK</text><text x="86" y="632" font-weight="600" fill="#0f172a">id</text><text x="348" y="632" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="62" y="654" font-weight="700" fill="#0284c7">FK</text><text x="86" y="654" font-weight="600" fill="#0f172a">siswa_id</text><text x="348" y="654" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="62" y="676" font-weight="700" fill="#0284c7">FK</text><text x="86" y="676" font-weight="600" fill="#0f172a">ps_id</text><text x="348" y="676" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="62" y="698" font-weight="700" fill="#0284c7">FK</text><text x="86" y="698" font-weight="600" fill="#0f172a">rayon_id</text><text x="348" y="698" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="86" y="720" fill="#0f172a">tanggal</text><text x="348" y="720" text-anchor="end" fill="#64748b">date</text>
+    <text x="86" y="742" fill="#0f172a">jam</text><text x="348" y="742" text-anchor="end" fill="#64748b">time</text>
+    <text x="86" y="764" fill="#0f172a">read_at</text><text x="348" y="764" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="86" y="786" fill="#0f172a">created_at / updated_at</text><text x="348" y="786" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 4: tb_jurnals ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="505" y="45" width="320" height="350" rx="10" fill="#ffffff" stroke="#5eead4" stroke-width="1.5"/>
+    <path d="M 505,55 Q 505,45 515,45 L 815,45 Q 825,45 825,55 L 825,80 L 505,80 Z" fill="#ccfbf1"/>
+    <text x="665" y="68" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">tb_jurnals</text>
+    <line x1="505" y1="80" x2="825" y2="80" stroke="#99f6e4" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="517" y="102" font-weight="700" fill="#d97706">PK</text><text x="541" y="102" font-weight="600" fill="#0f172a">id</text><text x="813" y="102" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="124" font-weight="700" fill="#0284c7">FK</text><text x="541" y="124" font-weight="600" fill="#0f172a">user_id</text><text x="813" y="124" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="146" font-weight="700" fill="#0284c7">FK</text><text x="541" y="146" font-weight="600" fill="#0f172a">periode_id</text><text x="813" y="146" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="168" font-weight="700" fill="#0284c7">FK</text><text x="541" y="168" font-weight="600" fill="#0f172a">pembiasaan_id</text><text x="813" y="168" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="541" y="190" fill="#0f172a">tanggal</text><text x="813" y="190" text-anchor="end" fill="#64748b">date</text>
+    <text x="541" y="212" fill="#0f172a">melaksanakan</text><text x="813" y="212" text-anchor="end" fill="#64748b">boolean</text>
+    <text x="541" y="234" fill="#0f172a">detail_isian</text><text x="813" y="234" text-anchor="end" fill="#64748b">json?</text>
+    <text x="541" y="256" fill="#0f172a">jenis_infak</text><text x="813" y="256" text-anchor="end" fill="#64748b">enum?</text>
+    <text x="541" y="278" fill="#0f172a">nominal</text><text x="813" y="278" text-anchor="end" fill="#64748b">decimal(12,2)?</text>
+    <text x="541" y="300" fill="#0f172a">jenis_saksi</text><text x="813" y="300" text-anchor="end" fill="#64748b">enum?</text>
+    <text x="541" y="322" fill="#0f172a">nama_saksi</text><text x="813" y="322" text-anchor="end" fill="#64748b">varchar(255)?</text>
+    <text x="541" y="344" fill="#0f172a">created_at</text><text x="813" y="344" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="541" y="366" fill="#0f172a">updated_at</text><text x="813" y="366" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 5: tb_jadwal_pikets ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="505" y="535" width="320" height="200" rx="10" fill="#ffffff" stroke="#a5b4fc" stroke-width="1.5"/>
+    <path d="M 505,545 Q 505,535 515,535 L 815,535 Q 825,535 825,545 L 825,570 L 505,570 Z" fill="#e0e7ff"/>
+    <text x="665" y="558" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3730a3">tb_jadwal_pikets</text>
+    <line x1="505" y1="570" x2="825" y2="570" stroke="#c7d2fe" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="517" y="592" font-weight="700" fill="#d97706">PK</text><text x="541" y="592" font-weight="600" fill="#0f172a">id</text><text x="813" y="592" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="614" font-weight="700" fill="#0284c7">FK</text><text x="541" y="614" font-weight="600" fill="#0f172a">rayon_id</text><text x="813" y="614" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="636" font-weight="700" fill="#0284c7">FK</text><text x="541" y="636" font-weight="600" fill="#0f172a">siswa_id</text><text x="813" y="636" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="517" y="658" font-weight="700" fill="#0284c7">FK</text><text x="541" y="658" font-weight="600" fill="#0f172a">created_by</text><text x="813" y="658" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="541" y="680" fill="#0f172a">hari</text><text x="813" y="680" text-anchor="end" fill="#64748b">enum('senin'..'sabtu')</text>
+    <text x="541" y="702" fill="#0f172a">created_at</text><text x="813" y="702" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="541" y="724" fill="#0f172a">updated_at</text><text x="813" y="724" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 6: tb_pembiasaans ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="960" y="45" width="310" height="245" rx="10" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5"/>
+    <path d="M 960,55 Q 960,45 970,45 L 1260,45 Q 1270,45 1270,55 L 1270,80 L 960,80 Z" fill="#d1fae5"/>
+    <text x="1115" y="68" text-anchor="middle" font-size="13.5" font-weight="700" fill="#047857">tb_pembiasaans</text>
+    <line x1="960" y1="80" x2="1270" y2="80" stroke="#a7f3d0" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="972" y="102" font-weight="700" fill="#d97706">PK</text><text x="996" y="102" font-weight="600" fill="#0f172a">id</text><text x="1258" y="102" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="996" y="124" fill="#0f172a">kode</text><text x="1258" y="124" text-anchor="end" fill="#64748b">varchar(255) UQ</text>
+    <text x="996" y="146" fill="#0f172a">nama</text><text x="1258" y="146" text-anchor="end" fill="#64748b">varchar(255)</text>
+    <text x="996" y="168" fill="#0f172a">tipe</text><text x="1258" y="168" text-anchor="end" fill="#64748b">enum('harian','mingguan')</text>
+    <text x="996" y="190" fill="#0f172a">kategori</text><text x="1258" y="190" text-anchor="end" fill="#64748b">enum</text>
+    <text x="996" y="212" fill="#0f172a">has_detail</text><text x="1258" y="212" text-anchor="end" fill="#64748b">boolean</text>
+    <text x="996" y="234" fill="#0f172a">urutan</text><text x="1258" y="234" text-anchor="end" fill="#64748b">smallint</text>
+    <text x="996" y="256" fill="#0f172a">created_at</text><text x="1258" y="256" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="996" y="278" fill="#0f172a">updated_at</text><text x="1258" y="278" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+
+  <!-- ==================== TABLE 7: tb_periodes ==================== -->
+  <g filter="url(#cardShadow)">
+    <rect x="960" y="380" width="310" height="245" rx="10" fill="#ffffff" stroke="#d8b4fe" stroke-width="1.5"/>
+    <path d="M 960,390 Q 960,380 970,380 L 1260,380 Q 1270,380 1270,390 L 1270,415 L 960,415 Z" fill="#e9d5ff"/>
+    <text x="1115" y="403" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6b21a8">tb_periodes</text>
+    <line x1="960" y1="415" x2="1270" y2="415" stroke="#e9d5ff" stroke-width="1"/>
+  </g>
+  <g font-size="11.5">
+    <text x="972" y="437" font-weight="700" fill="#d97706">PK</text><text x="996" y="437" font-weight="600" fill="#0f172a">id</text><text x="1258" y="437" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="972" y="459" font-weight="700" fill="#0284c7">FK</text><text x="996" y="459" font-weight="600" fill="#0f172a">created_by</text><text x="1258" y="459" text-anchor="end" fill="#64748b">bigint</text>
+    <text x="996" y="481" fill="#0f172a">nama</text><text x="1258" y="481" text-anchor="end" fill="#64748b">varchar(255)</text>
+    <text x="996" y="503" fill="#0f172a">tanggal_mulai</text><text x="1258" y="503" text-anchor="end" fill="#64748b">date</text>
+    <text x="996" y="525" fill="#0f172a">tanggal_akhir</text><text x="1258" y="525" text-anchor="end" fill="#64748b">date</text>
+    <text x="996" y="547" fill="#0f172a">is_confirmed</text><text x="1258" y="547" text-anchor="end" fill="#64748b">boolean</text>
+    <text x="996" y="569" fill="#0f172a">confirmed_at</text><text x="1258" y="569" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="996" y="591" fill="#0f172a">created_at</text><text x="1258" y="591" text-anchor="end" fill="#64748b">timestamp?</text>
+    <text x="996" y="613" fill="#0f172a">updated_at</text><text x="1258" y="613" text-anchor="end" fill="#64748b">timestamp?</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+@extends('layouts.app')
+@section('title', 'Anggota Rayon ' . $rayon->nama_rayon)
+
+@section('content')
+<div class="rk-card">
+    <div class="rk-card-head">
+        <div>
+            <h2>Rayon {{ $rayon->nama_rayon }}</h2>
+            <div class="rk-sub">
+                Pembimbing Siswa: <strong>{{ $rayon->ps?->name ?? '-' }}</strong> · Total {{ $rayon->siswas->count() }} siswa
+            </div>
+        </div>
+        <a href="{{ route('admin.rayon.index') }}" class="btn btn-sm btn-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Kembali
+        </a>
+    </div>
+    @if ($rayon->siswas->isEmpty())
+        <div class="rk-card-pad">
+            <x-empty icon="bi-people" text="Belum ada siswa di Rayon ini." />
+        </div>
+    @else
+        <div class="table-responsive">
+            <table class="table rk-table mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Nama Siswa</th>
+                        <th>Email</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($rayon->siswas as $index => $siswa)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td class="fw-semibold">{{ $siswa->name }}</td>
+                            <td class="text-muted">{{ $siswa->email }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+</div>
+@endsection

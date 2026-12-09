@@ -1,0 +1,73 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportController;
+use App\Http\Controllers\JadwalPiketController;
+use App\Http\Controllers\JurnalController;
+use App\Http\Controllers\KeterlambatanController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RayonController;
+use Illuminate\Support\Facades\Route;
+
+// Login
+Route::middleware('guest')->group(function () {
+    Route::get('/', [AuthController::class, 'showLogin'])->name('home');
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:10,1')
+        ->name('login.authenticate');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::get('/dashboard', fn () => redirect()->route(auth()->user()->role . '.dashboard'))
+        ->name('dashboard');
+
+    Route::get('/profil', [ProfileController::class, 'show'])->name('profile');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+});
+
+// Admin
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+
+    Route::get('jurnal', [JurnalController::class, 'adminIndex'])->name('jurnal.index');
+    Route::post('jurnal', [JurnalController::class, 'adminStore'])->name('jurnal.store');
+    Route::put('jurnal/{id}', [JurnalController::class, 'adminUpdate'])->name('jurnal.update');
+    Route::patch('jurnal/{id}/confirm', [JurnalController::class, 'confirm'])->name('jurnal.confirm');
+    Route::delete('jurnal/{id}', [JurnalController::class, 'destroy'])->name('jurnal.destroy');
+
+    // Rayon read-only (tidak ada tambah/ubah/hapus/ganti PS)
+    Route::get('rayon', [RayonController::class, 'index'])->name('rayon.index');
+    Route::get('rayon/{id}', [RayonController::class, 'show'])->name('rayon.show');
+
+    Route::get('export', [ExportController::class, 'index'])->name('export.index');
+    Route::get('export/download', [ExportController::class, 'download'])->name('export.download');
+});
+
+// Pembimbing Siswa (PS)
+Route::middleware(['auth', 'role:ps'])->prefix('ps')->name('ps.')->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'ps'])->name('dashboard');
+
+    Route::get('keterlambatan', [KeterlambatanController::class, 'psIndex'])->name('keterlambatan.index');
+    Route::post('keterlambatan', [KeterlambatanController::class, 'psStore'])->name('keterlambatan.store');
+
+    Route::get('jadwal-piket', [JadwalPiketController::class, 'psIndex'])->name('jadwal.index');
+    Route::post('jadwal-piket', [JadwalPiketController::class, 'store'])->name('jadwal.store');
+    Route::delete('jadwal-piket/{id}', [JadwalPiketController::class, 'destroy'])->name('jadwal.destroy');
+});
+
+// Siswa
+Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
+    Route::get('dashboard', [DashboardController::class, 'siswa'])->name('dashboard');
+
+    Route::get('jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
+    Route::post('jurnal', [JurnalController::class, 'store'])->name('jurnal.store');
+
+    Route::get('keterlambatan', [KeterlambatanController::class, 'siswaIndex'])->name('keterlambatan.index');
+    Route::post('keterlambatan/dibaca', [KeterlambatanController::class, 'markAllRead'])->name('keterlambatan.dibaca');
+
+    Route::get('jadwal-piket', [JadwalPiketController::class, 'siswaIndex'])->name('jadwal.index');
+});

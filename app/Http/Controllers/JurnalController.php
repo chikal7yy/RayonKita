@@ -1,0 +1,385 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Jurnal;
+use App\Models\JurnalIsian;
+use App\Models\Pembiasaan;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class JurnalController extends Controller
+{
+    // ---------- ADMIN ----------
+
+    public function adminIndex()
+    {
+        $jurnals = Jurnal::with('creator')
+            ->orderByDesc('tanggal_mulai')
+            ->get();
+
+        return view('admin.jurnal.index', compact('jurnals'));
+    }
+
+    public function adminStore(Request $request)
+    {
+        $validatedData = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_akhir' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+        ], [
+            'nama.required' => 'Nama jurnal wajib diisi.',
+            'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
+            'tanggal_akhir.required' => 'Tanggal akhir wajib diisi.',
+            'tanggal_akhir.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal mulai.',
+        ]);
+
+        // Cegah jurnal bertabrakan tanggal
+        $bentrok = Jurnal::query()
+            ->where('tanggal_mulai', '<=', $validatedData['tanggal_akhir'])
+            ->where('tanggal_akhir', '>=', $validatedData['tanggal_mulai'])
+            ->exists();
+
+        if ($bentrok) {
+            return back()
+                ->withErrors(['tanggal_mulai' => 'Rentang tanggal bertabrakan dengan jurnal yang sudah ada.'])
+                ->withInput();
+        }
+
+        Jurnal::create([
+            'nama' => $validatedData['nama'],
+            'tanggal_mulai' => $validatedData['tanggal_mulai'],
+            'tanggal_akhir' => $validatedData['tanggal_akhir'],
+            'is_confirmed' => false,
+            'created_by' => $request->user()->id,
+        ]);
+
+        return back()->with('success', 'Jurnal berhasil dibuat (belum di-confirm).');
+    }
+
+    public function adminUpdate(Request $request, $id)
+    {
+        $jurnal = Jurnal::findOrFail($id);
+
+        $validatedData = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'tanggal_mulai' => ['required', 'date'],
+            'tanggal_akhir' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+        ], [
+            'nama.required' => 'Nama jurnal wajib diisi.',
+            'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
+            'tanggal_akhir.required' => 'Tanggal akhir wajib diisi.',
+            'tanggal_akhir.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal mulai.',
+        ]);
+
+        // Cegah jurnal bertabrakan tanggal dengan jurnal lain
+        $bentrok = Jurnal::query()
+            ->where('id', '!=', $jurnal->id)
+            ->where('tanggal_mulai', '<=', $validatedData['tanggal_akhir'])
+            ->where('tanggal_akhir', '>=', $validatedData['tanggal_mulai'])
+            ->exists();
+
+        if ($bentrok) {
+            return back()
+                ->withErrors(['tanggal_mulai' => 'Rentang tanggal bertabrakan dengan jurnal yang sudah ada.'])
+                ->withInput();
+        }
+
+        $jurnal->update([
+            'nama' => $validatedData['nama'],
+            'tanggal_mulai' => $validatedData['tanggal_mulai'],
+            'tanggal_akhir' => $validatedData['tanggal_akhir'],
+        ]);
+
+        return back()->with('success', "Jurnal {$jurnal->nama} berhasil diperbarui.");
+    }
+
+    public function confirm($id)
+    {
+        $jurnal = Jurnal::findOrFail($id);
+
+        if ($jurnal->is_confirmed) {
+            return back()->with('error', 'Jurnal ini sudah di-confirm sebelumnya.');
+        }
+
+        $jurnal->update([
+            'is_confirmed' => true,
+            'confirmed_at' => now(),
+        ]);
+
+        return back()->with('success', "Jurnal {$jurnal->nama} berhasil di-confirm dan sekarang tampil di halaman siswa.");
+    }
+
+    public function destroy($id)
+    {
+        $jurnal = Jurnal::findOrFail($id);
+        $nama = $jurnal->nama;
+        $jurnal->delete();
+
+        return back()->with('success', "Jurnal {$nama} berhasil dihapus.");
+    }
+
+    // ---------- SISWA ----------
+
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $jurnals = Jurnal::confirmed()
+            ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
+            ->get();
+
+        $selectedJurnal = null;
+        $previousJurnal = null;
+        $nextJurnal = null;
+
+        if ($jurnals->isNotEmpty()) {
+            $jurnalId = $request->integer('jurnal_id');
+            $selectedJurnal = $jurnalId
+                ? $jurnals->firstWhere('id', $jurnalId)
+                : $jurnals->first();
+            $selectedJurnal ??= $jurnals->first();
+        }
+
+        $pembiasaans = Pembiasaan::orderBy('urutan')->get();
+        $harians = $pembiasaans->where('tipe', Pembiasaan::TIPE_HARIAN);
+        $mingguans = $pembiasaans->where('tipe', Pembiasaan::TIPE_MINGGUAN);
+
+        $hariJurnal = [];
+        $jurnalsByKey = collect();
+        $infaksByJenis = collect();
+        $statusLengkap = 'BELUM LENGKAP';
+
+        if ($selectedJurnal) {
+            $previousJurnal = Jurnal::confirmed()
+                ->where(function ($query) use ($selectedJurnal) {
+                    $query->where('tanggal_mulai', '<', $selectedJurnal->tanggal_mulai)
+                        ->orWhere(function ($q) use ($selectedJurnal) {
+                            $q->where('tanggal_mulai', $selectedJurnal->tanggal_mulai)
+                                ->where('id', '<', $selectedJurnal->id);
+                        });
+                })
+                ->orderByDesc('tanggal_mulai')
+                ->orderByDesc('id')
+                ->first();
+
+            $nextJurnal = Jurnal::confirmed()
+                ->where(function ($query) use ($selectedJurnal) {
+                    $query->where('tanggal_mulai', '>', $selectedJurnal->tanggal_mulai)
+                        ->orWhere(function ($q) use ($selectedJurnal) {
+                            $q->where('tanggal_mulai', $selectedJurnal->tanggal_mulai)
+                                ->where('id', '>', $selectedJurnal->id);
+                        });
+                })
+                ->orderBy('tanggal_mulai')
+                ->orderBy('id')
+                ->first();
+
+            foreach (CarbonPeriod::create($selectedJurnal->tanggal_mulai, $selectedJurnal->tanggal_akhir) as $date) {
+                $hariJurnal[] = $date->copy();
+            }
+
+            $isians = JurnalIsian::where('user_id', $user->id)
+                ->where('periode_id', $selectedJurnal->id)
+                ->get();
+
+            $jurnalsByKey = $isians->keyBy(fn (JurnalIsian $j) => $j->pembiasaan_id . '_' . $j->tanggal->format('Y-m-d'));
+            $infaksByJenis = $isians->whereNotNull('jenis_infak')->keyBy('jenis_infak');
+            $mingguanByPembiasaan = $isians->keyBy('pembiasaan_id');
+
+            $totalHarianWajib = $pembiasaans->where('tipe', Pembiasaan::TIPE_HARIAN)->count() * count($hariJurnal);
+            $terisiHarian = $isians->whereNull('jenis_infak')
+                ->filter(fn ($j) => $pembiasaans->firstWhere('id', $j->pembiasaan_id)?->tipe === Pembiasaan::TIPE_HARIAN)
+                ->count();
+
+            $terisiMingguan = $mingguans->filter(function ($m) use ($mingguanByPembiasaan, $infaksByJenis) {
+                if ($m->kode === 'infak') {
+                    return $infaksByJenis->isNotEmpty();
+                }
+
+                return $mingguanByPembiasaan->has($m->id);
+            })->count();
+
+            if ($totalHarianWajib > 0 && $terisiHarian >= $totalHarianWajib && $terisiMingguan >= $mingguans->count()) {
+                $statusLengkap = 'LENGKAP';
+            }
+        }
+
+        return view('siswa.jurnal.index', compact(
+            'jurnals',
+            'selectedJurnal',
+            'previousJurnal',
+            'nextJurnal',
+            'hariJurnal',
+            'harians',
+            'mingguans',
+            'jurnalsByKey',
+            'infaksByJenis',
+            'statusLengkap'
+        ));
+    }
+
+    public function store(Request $request)
+    {
+        $user = $request->user();
+
+        $validatedData = $request->validate([
+            'jurnal_id' => ['required', 'integer', 'exists:tb_periodes,id'],
+            'pembiasaan_id' => ['required', 'integer', 'exists:tb_pembiasaans,id'],
+            'tanggal' => ['required', 'date'],
+            'melaksanakan' => ['required', 'boolean'],
+        ]);
+
+        $jurnal = Jurnal::confirmed()->findOrFail($validatedData['jurnal_id']);
+        $pembiasaan = Pembiasaan::findOrFail($validatedData['pembiasaan_id']);
+
+        $tanggal = Carbon::parse($validatedData['tanggal'])->startOfDay();
+        if ($tanggal->lt($jurnal->tanggal_mulai) || $tanggal->gt($jurnal->tanggal_akhir)) {
+            return back()->with('error', 'Tanggal harus berada dalam rentang jurnal yang dipilih.');
+        }
+
+        $melaksanakan = (bool) $validatedData['melaksanakan'];
+
+        if ($pembiasaan->kode === 'infak') {
+            return $this->simpanInfak($request, $user->id, $jurnal, $pembiasaan, $tanggal, $melaksanakan);
+        }
+
+        if ($pembiasaan->has_detail) {
+            $detail = $melaksanakan
+                ? $request->validate(['berjamaah' => ['nullable', Rule::in(['Ya', 'Ya, Masbuk', 'Tidak'])]])
+                : [];
+
+            JurnalIsian::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'periode_id' => $jurnal->id,
+                    'pembiasaan_id' => $pembiasaan->id,
+                    'tanggal' => $tanggal->toDateString(),
+                ],
+                [
+                    'melaksanakan' => $melaksanakan,
+                    'detail_isian' => ($melaksanakan && isset($detail['berjamaah'])) ? ['berjamaah' => $detail['berjamaah']] : null,
+                ]
+            );
+
+            return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
+        }
+
+        if (! $melaksanakan) {
+            JurnalIsian::updateOrCreate(
+                [
+                    'user_id' => $user->id,
+                    'periode_id' => $jurnal->id,
+                    'pembiasaan_id' => $pembiasaan->id,
+                    'tanggal' => $tanggal->toDateString(),
+                ],
+                [
+                    'melaksanakan' => false,
+                    'jenis_saksi' => null,
+                    'nama_saksi' => null,
+                ]
+            );
+
+            return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
+        }
+
+        $saksi = $request->validate([
+            'jenis_saksi' => ['required', Rule::in(JurnalIsian::JENIS_SAKSI)],
+            'nama_saksi' => [
+                Rule::requiredIf(fn () => $request->input('jenis_saksi') !== 'Orang Tua'),
+                'nullable',
+                'string',
+                'max:100',
+                'regex:/^[^\d]+$/u',
+            ],
+        ], [
+            'jenis_saksi.required' => 'Jenis saksi wajib dipilih.',
+            'nama_saksi.required' => 'Nama saksi wajib diisi.',
+            'nama_saksi.regex' => 'Nama saksi tidak boleh mengandung angka.',
+        ]);
+
+        JurnalIsian::updateOrCreate(
+            [
+                'user_id' => $user->id,
+                'periode_id' => $jurnal->id,
+                'pembiasaan_id' => $pembiasaan->id,
+                'tanggal' => $tanggal->toDateString(),
+            ],
+            [
+                'melaksanakan' => true,
+                'jenis_saksi' => $saksi['jenis_saksi'],
+                'nama_saksi' => $saksi['jenis_saksi'] === 'Orang Tua' ? null : trim((string) $saksi['nama_saksi']),
+            ]
+        );
+
+        return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
+    }
+
+    private function simpanInfak(
+        Request $request,
+        int $userId,
+        Jurnal $jurnal,
+        Pembiasaan $pembiasaan,
+        Carbon $tanggal,
+        bool $melaksanakan
+    ) {
+        $jenisInfak = JurnalIsian::INFAK_PAGI_BERBAGI;
+
+        $sudahAda = JurnalIsian::where('user_id', $userId)
+            ->where('periode_id', $jurnal->id)
+            ->where('jenis_infak', $jenisInfak)
+            ->exists();
+
+        if ($sudahAda) {
+            return redirect()
+                ->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id])
+                ->with('error', "Laporan {$pembiasaan->nama} pada jurnal ini sudah terkunci (maksimal 1 laporan per jurnal).");
+        }
+
+        $validatedData = $melaksanakan
+            ? $request->validate([
+                'nominal' => ['required', 'numeric', 'min:0', 'max:9999999999.99'],
+                'jenis_saksi' => ['required', Rule::in(JurnalIsian::JENIS_SAKSI)],
+                'nama_saksi' => [
+                    Rule::requiredIf(fn () => $request->input('jenis_saksi') !== 'Orang Tua'),
+                    'nullable',
+                    'string',
+                    'max:100',
+                    'regex:/^[^\d]+$/u',
+                ],
+            ], [
+                'nominal.required' => 'Nominal infak wajib diisi.',
+                'nominal.numeric' => 'Nominal infak harus berupa angka.',
+                'nominal.min' => 'Nominal infak tidak boleh negatif.',
+                'jenis_saksi.required' => 'Jenis saksi wajib dipilih.',
+                'nama_saksi.required' => 'Nama saksi wajib diisi.',
+                'nama_saksi.regex' => 'Nama saksi tidak boleh mengandung angka.',
+            ])
+            : [];
+
+        try {
+            JurnalIsian::create([
+                'user_id' => $userId,
+                'periode_id' => $jurnal->id,
+                'pembiasaan_id' => $pembiasaan->id,
+                'tanggal' => $tanggal->toDateString(),
+                'melaksanakan' => $melaksanakan,
+                'jenis_infak' => $jenisInfak,
+                'nominal' => $melaksanakan ? $validatedData['nominal'] : 0,
+                'jenis_saksi' => $melaksanakan ? $validatedData['jenis_saksi'] : null,
+                'nama_saksi' => ($melaksanakan && $validatedData['jenis_saksi'] !== 'Orang Tua')
+                    ? trim((string) $validatedData['nama_saksi'])
+                    : null,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return redirect()
+                ->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id])
+                ->with('error', "Laporan {$pembiasaan->nama} pada jurnal ini sudah ada.");
+        }
+
+        return redirect()->route('siswa.jurnal.index', ['jurnal_id' => $jurnal->id]);
+    }
+}
