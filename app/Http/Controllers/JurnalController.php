@@ -18,41 +18,71 @@ class JurnalController extends Controller
     {
         $jurnals = Jurnal::with('creator')
             ->orderByDesc('tanggal_mulai')
+            ->orderByDesc('id')
             ->get();
 
-        return view('admin.jurnal.index', compact('jurnals'));
+        $latestJurnal = Jurnal::orderByDesc('tanggal_akhir')
+            ->orderByDesc('id')
+            ->first();
+
+        $nextTanggalMulai = $latestJurnal
+            ? $latestJurnal->tanggal_akhir->copy()->addDay()
+            : null;
+        $nextTanggalAkhir = $nextTanggalMulai
+            ? $nextTanggalMulai->copy()->addDays(6)
+            : null;
+
+        return view('admin.jurnal.index', compact(
+            'jurnals',
+            'latestJurnal',
+            'nextTanggalMulai',
+            'nextTanggalAkhir'
+        ));
     }
 
-    // admin jurnal: buat draft periode jurnal baru
+    // admin jurnal: buat draft periode jurnal baru (otomatis 7 hari)
     public function adminStore(Request $request)
     {
+        $latestJurnal = Jurnal::orderByDesc('tanggal_akhir')
+            ->orderByDesc('id')
+            ->first();
+
         $validatedData = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
-            'tanggal_mulai' => ['required', 'date'],
-            'tanggal_akhir' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
+            'tanggal_mulai' => [$latestJurnal ? 'nullable' : 'required', 'date'],
+            'tanggal_akhir' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
         ], [
             'nama.required' => 'Nama jurnal wajib diisi.',
-            'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
-            'tanggal_akhir.required' => 'Tanggal akhir wajib diisi.',
+            'tanggal_mulai.required' => 'Tanggal mulai wajib diisi untuk jurnal pertama.',
+            'tanggal_mulai.date' => 'Format tanggal mulai tidak valid.',
+            'tanggal_akhir.date' => 'Format tanggal akhir tidak valid.',
             'tanggal_akhir.after_or_equal' => 'Tanggal akhir harus sama atau setelah tanggal mulai.',
         ]);
 
+        $tanggalMulai = ! empty($validatedData['tanggal_mulai'])
+            ? Carbon::parse($validatedData['tanggal_mulai'])->startOfDay()
+            : $latestJurnal->tanggal_akhir->copy()->addDay()->startOfDay();
+
+        $tanggalAkhir = ! empty($validatedData['tanggal_akhir'])
+            ? Carbon::parse($validatedData['tanggal_akhir'])->startOfDay()
+            : $tanggalMulai->copy()->addDays(6);
+
         // Cegah jurnal bertabrakan tanggal
         $bentrok = Jurnal::query()
-            ->where('tanggal_mulai', '<=', $validatedData['tanggal_akhir'])
-            ->where('tanggal_akhir', '>=', $validatedData['tanggal_mulai'])
+            ->where('tanggal_mulai', '<=', $tanggalAkhir->toDateString())
+            ->where('tanggal_akhir', '>=', $tanggalMulai->toDateString())
             ->exists();
 
         if ($bentrok) {
             return back()
-                ->withErrors(['tanggal_mulai' => 'Rentang tanggal bertabrakan dengan jurnal yang sudah ada.'])
+                ->withErrors(['tanggal_mulai' => 'Rentang tanggal (' . $tanggalMulai->format('d M Y') . ' – ' . $tanggalAkhir->format('d M Y') . ') bertabrakan dengan jurnal yang sudah ada.'])
                 ->withInput();
         }
 
         Jurnal::create([
             'nama' => $validatedData['nama'],
-            'tanggal_mulai' => $validatedData['tanggal_mulai'],
-            'tanggal_akhir' => $validatedData['tanggal_akhir'],
+            'tanggal_mulai' => $tanggalMulai->toDateString(),
+            'tanggal_akhir' => $tanggalAkhir->toDateString(),
             'is_confirmed' => false,
             'created_by' => $request->user()->id,
         ]);

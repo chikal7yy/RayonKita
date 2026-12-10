@@ -7,8 +7,14 @@
         <div class="rk-card">
             <div class="rk-card-head">
                 <div>
-                    <h2>Buat Jurnal Baru</h2>
-                    <div class="rk-sub">Jurnal baru belum tampil di siswa sampai di-confirm</div>
+                    <h2>{{ $latestJurnal ? 'Buat Jurnal Selanjutnya' : 'Buat Jurnal Baru' }}</h2>
+                    <div class="rk-sub">
+                        @if ($latestJurnal)
+                            Otomatis lanjut 7 hari setelah jurnal terakhir
+                        @else
+                            Cukup masukkan nama & tanggal mulai (otomatis 7 hari)
+                        @endif
+                    </div>
                 </div>
             </div>
             <div class="rk-card-pad">
@@ -23,21 +29,58 @@
                     <div class="mb-3">
                         <label for="nama" class="form-label small fw-semibold">Nama Jurnal</label>
                         <input type="text" id="nama" name="nama" value="{{ old('nama') }}"
-                            class="form-control" placeholder="Contoh: Minggu 1" required>
+                            class="form-control"
+                            placeholder="{{ $latestJurnal ? 'Contoh: Minggu ' . ($jurnals->count() + 1) : 'Contoh: Minggu 1' }}"
+                            required>
                     </div>
-                    <div class="mb-3">
-                        <label for="tanggal_mulai" class="form-label small fw-semibold">Tanggal Mulai</label>
-                        <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}"
-                            class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="tanggal_akhir" class="form-label small fw-semibold">Tanggal Akhir</label>
-                        <input type="date" id="tanggal_akhir" name="tanggal_akhir" value="{{ old('tanggal_akhir') }}"
-                            class="form-control" required>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">
-                        <i class="bi bi-plus-circle me-1"></i>Simpan Draft Jurnal
-                    </button>
+
+                    @if ($latestJurnal)
+                        <div class="p-3 rounded-3 bg-light border mb-3" id="autoPeriodBox">
+                            <div class="small text-muted mb-1">Periode otomatis (7 hari):</div>
+                            <div class="fw-semibold small text-dark" id="autoPeriodText">
+                                {{ $nextTanggalMulai->locale('id')->translatedFormat('l, d M Y') }} – {{ $nextTanggalAkhir->locale('id')->translatedFormat('l, d M Y') }}
+                            </div>
+                            <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                Melanjutkan setelah <strong>{{ $latestJurnal->nama }}</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <a class="small text-decoration-none text-muted" data-bs-toggle="collapse"
+                                href="#manualTanggalCollapse" role="button" aria-expanded="{{ old('tanggal_mulai') ? 'true' : 'false' }}"
+                                aria-controls="manualTanggalCollapse">
+                                <i class="bi bi-calendar-event me-1"></i>Atur tanggal mulai manual (opsional)
+                            </a>
+                            <div class="collapse {{ old('tanggal_mulai') ? 'show' : '' }} mt-2" id="manualTanggalCollapse">
+                                <label for="tanggal_mulai" class="form-label small fw-semibold">Tanggal Mulai Manual</label>
+                                <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}"
+                                    class="form-control">
+                                <div class="form-text small" id="previewRentangManual">
+                                    Kosongkan untuk lanjut otomatis dari {{ $nextTanggalMulai->locale('id')->translatedFormat('d M Y') }}.
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-plus-circle me-1"></i>Buat Jurnal Selanjutnya
+                        </button>
+                    @else
+                        <div class="mb-3">
+                            <label for="tanggal_mulai" class="form-label small fw-semibold">Tanggal Mulai</label>
+                            <input type="date" id="tanggal_mulai" name="tanggal_mulai" value="{{ old('tanggal_mulai') }}"
+                                class="form-control" required>
+                            <div class="form-text small">Disarankan memilih hari Senin agar 1 minggu penuh (Senin–Minggu).</div>
+                        </div>
+
+                        <div class="p-3 rounded-3 bg-light border mb-3 d-none" id="previewBoxPertama">
+                            <div class="small text-muted mb-1">Periode otomatis (7 hari):</div>
+                            <div class="fw-semibold small text-dark" id="previewRentangPertama"></div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="bi bi-plus-circle me-1"></i>Simpan Draft Jurnal
+                        </button>
+                    @endif
                 </form>
             </div>
         </div>
@@ -71,7 +114,7 @@
                                 <tr>
                                     <td class="fw-semibold">{{ $jurnal->nama }}</td>
                                     <td>
-                                        {{ $jurnal->tanggal_mulai->format('d M Y') }} – {{ $jurnal->tanggal_akhir->format('d M Y') }}
+                                        {{ $jurnal->tanggal_mulai->locale('id')->translatedFormat('D, d M Y') }} – {{ $jurnal->tanggal_akhir->locale('id')->translatedFormat('D, d M Y') }}
                                     </td>
                                     <td>
                                         @if ($jurnal->is_confirmed)
@@ -163,5 +206,49 @@
         document.getElementById('edit_tanggal_akhir').value = tanggalAkhir;
         new bootstrap.Modal(document.getElementById('modalEditJurnal')).show();
     }
+
+    (function () {
+        const inputMulai = document.getElementById('tanggal_mulai');
+        if (!inputMulai) return;
+
+        const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+        function formatTanggalId(date) {
+            const hari = namaHari[date.getDay()];
+            const tgl = String(date.getDate()).padStart(2, '0');
+            const bln = namaBulan[date.getMonth()];
+            const thn = date.getFullYear();
+            return `${hari}, ${tgl} ${bln} ${thn}`;
+        }
+
+        function updatePreview() {
+            const val = inputMulai.value;
+            const previewBoxPertama = document.getElementById('previewBoxPertama');
+            const previewRentangPertama = document.getElementById('previewRentangPertama');
+            const previewRentangManual = document.getElementById('previewRentangManual');
+
+            if (!val) {
+                if (previewBoxPertama) previewBoxPertama.classList.add('d-none');
+                return;
+            }
+
+            const [y, m, d] = val.split('-').map(Number);
+            const mulai = new Date(y, m - 1, d);
+            const akhir = new Date(y, m - 1, d + 6);
+            const teks = `${formatTanggalId(mulai)} – ${formatTanggalId(akhir)}`;
+
+            if (previewBoxPertama && previewRentangPertama) {
+                previewRentangPertama.textContent = teks;
+                previewBoxPertama.classList.remove('d-none');
+            }
+            if (previewRentangManual) {
+                previewRentangManual.textContent = `Periode 7 hari: ${teks}`;
+            }
+        }
+
+        inputMulai.addEventListener('change', updatePreview);
+        updatePreview();
+    })();
 </script>
 @endpush
