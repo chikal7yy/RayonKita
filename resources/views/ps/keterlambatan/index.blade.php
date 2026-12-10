@@ -32,13 +32,13 @@
                     <div class="mb-3">
                         <label for="tanggal" class="form-label small fw-semibold">Tanggal</label>
                         <input type="date" name="tanggal" id="tanggal"
-                               value="{{ old('tanggal', now()->toDateString()) }}"
-                               max="{{ now()->toDateString() }}" class="form-control" required>
+                            value="{{ old('tanggal', now()->toDateString()) }}"
+                            max="{{ now()->toDateString() }}" class="form-control" required>
                     </div>
                     <div class="mb-3">
                         <label for="jam" class="form-label small fw-semibold">Jam</label>
                         <input type="time" name="jam" id="jam"
-                               value="{{ old('jam', now()->format('H:i')) }}" class="form-control" required>
+                            value="{{ old('jam', now()->format('H:i')) }}" class="form-control" required>
                     </div>
                     <button type="submit" class="btn btn-success w-100">
                         <i class="bi bi-clock-history me-1"></i>Simpan Keterlambatan

@@ -1,6 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Export;
+
+use App\Http\Controllers\Controller;
 
 use App\Models\Jurnal;
 use App\Models\Pembiasaan;

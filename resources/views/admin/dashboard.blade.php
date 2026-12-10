@@ -44,9 +44,9 @@
 {{-- Filter Statistik --}}
 <div class="rk-card rk-card-pad mb-4">
     <form method="GET" action="{{ route('admin.dashboard') }}" class="row g-2 align-items-end">
-        <div class="col-md-4">
+        <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1">Filter Jurnal</label>
-            <select name="jurnal_id" class="form-select form-select-sm">
+            <select name="jurnal_id" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">Semua Jurnal</option>
                 @foreach ($jurnals as $j)
                     <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>
@@ -55,20 +55,14 @@
                 @endforeach
             </select>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-6">
             <label class="form-label small fw-semibold mb-1">Filter Rayon (untuk Statistik Pembiasaan)</label>
-            <select name="rayon_id" class="form-select form-select-sm">
+            <select name="rayon_id" class="form-select form-select-sm" onchange="this.form.submit()">
                 <option value="">Semua Rayon</option>
                 @foreach ($rayons as $r)
                     <option value="{{ $r->id }}" @selected($rayonId === $r->id)>{{ $r->nama_rayon }}</option>
                 @endforeach
             </select>
-        </div>
-        <div class="col-md-4 d-flex gap-2">
-            <button type="submit" class="btn btn-sm btn-success">
-                <i class="bi bi-funnel me-1"></i>Terapkan
-            </button>
-            <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-secondary">Reset</a>
         </div>
     </form>
 </div>
@@ -111,32 +105,6 @@
                     @endforeach
                 </tbody>
             </table>
-        </div>
-    </div>
-</div>
-
-{{-- Grafik Statistik Keterlambatan --}}
-<div class="rk-card mb-4">
-    <div class="rk-card-head flex-wrap">
-        <div>
-            <h2>Grafik Statistik Keterlambatan</h2>
-            <div class="rk-sub">Perbandingan total keterlambatan &amp; jumlah siswa terlambat per Rayon</div>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <span class="badge text-bg-danger-subtle text-danger-emphasis border border-danger-subtle px-3 py-2">
-                <i class="bi bi-clock-history me-1"></i>Total: <strong>{{ $totalKeterlambatan }}</strong> kali
-            </span>
-            <span class="badge text-bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2">
-                <i class="bi bi-person-exclamation me-1"></i>Siswa: <strong>{{ $totalSiswaTerlambat }}</strong>
-            </span>
-            <span class="badge text-bg-light border px-3 py-2">
-                <i class="bi bi-calendar-day me-1"></i>Hari Ini: <strong>{{ $keterlambatanHariIni }}</strong>
-            </span>
-        </div>
-    </div>
-    <div class="rk-card-pad">
-        <div style="height: 280px;">
-            <canvas id="chartKeterlambatan"></canvas>
         </div>
     </div>
 </div>
@@ -284,40 +252,6 @@
                 scales: {
                     y: { beginAtZero: true, ticks: { precision: 0 } },
                     x: { ticks: { maxRotation: 45, minRotation: 25, font: { size: 10 } } }
-                }
-            }
-        });
-    }
-    const ctxTelat = document.getElementById('chartKeterlambatan');
-    if (ctxTelat) {
-        new Chart(ctxTelat, {
-            type: 'bar',
-            data: {
-                labels: @json($statistikKeterlambatan->pluck('nama_rayon')),
-                datasets: [
-                    {
-                        label: 'Total Terlambat',
-                        data: @json($statistikKeterlambatan->pluck('total_terlambat')),
-                        backgroundColor: '#dc2626',
-                        borderRadius: 6,
-                    },
-                    {
-                        label: 'Siswa Terlambat',
-                        data: @json($statistikKeterlambatan->pluck('siswa_terlambat')),
-                        backgroundColor: '#f59e0b',
-                        borderRadius: 6,
-                    }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'top' }
-                },
-                scales: {
-                    y: { beginAtZero: true, ticks: { precision: 0 } },
-                    x: { ticks: { maxRotation: 45, minRotation: 0, font: { size: 11 } } }
                 }
             }
         });

@@ -10,9 +10,6 @@
                 Pembimbing Siswa: <strong>{{ $rayon->ps?->name ?? '-' }}</strong> · Total {{ $rayon->siswas->count() }} siswa
             </div>
         </div>
-        <a href="{{ route('admin.rayon.index') }}" class="btn btn-sm btn-secondary">
-            <i class="bi bi-arrow-left me-1"></i>Kembali
-        </a>
     </div>
     @if ($rayon->siswas->isEmpty())
         <div class="rk-card-pad">

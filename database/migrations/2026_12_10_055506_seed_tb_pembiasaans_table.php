@@ -1,15 +1,16 @@
 <?php
 
-namespace Database\Seeders;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
 
-use App\Models\Pembiasaan;
-use Illuminate\Database\Seeder;
-
-class PembiasaanSeeder extends Seeder
+return new class extends Migration
 {
-    public function run(): void
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    private function items(): array
     {
-        $items = [
+        return [
             // Harian
             ['kode' => 'salat_malam', 'nama' => 'Salat Malam', 'tipe' => 'harian', 'kategori' => 'keagamaan', 'has_detail' => true, 'urutan' => 1],
             ['kode' => 'sholat_dhuha', 'nama' => 'Sholat Dhuha', 'tipe' => 'harian', 'kategori' => 'keagamaan', 'has_detail' => false, 'urutan' => 2],
@@ -22,12 +23,28 @@ class PembiasaanSeeder extends Seeder
             ['kode' => 'shalat_jumat', 'nama' => "Shalat Jum'at", 'tipe' => 'mingguan', 'kategori' => 'mingguan', 'has_detail' => false, 'urutan' => 7],
             ['kode' => 'tadabur_alquran', 'nama' => 'Tadabur Al-Quran', 'tipe' => 'mingguan', 'kategori' => 'mingguan', 'has_detail' => false, 'urutan' => 8],
         ];
-
-        foreach ($items as $item) {
-            Pembiasaan::updateOrCreate(
-                ['kode' => $item['kode']],
-                $item
-            );
-        }
     }
-}
+
+    public function up(): void
+    {
+        $now = now();
+        $rows = array_map(fn (array $item) => [
+            ...$item,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $this->items());
+
+        DB::table('tb_pembiasaans')->upsert(
+            $rows,
+            ['kode'],
+            ['nama', 'tipe', 'kategori', 'has_detail', 'urutan', 'updated_at']
+        );
+    }
+
+    public function down(): void
+    {
+        DB::table('tb_pembiasaans')
+            ->whereIn('kode', array_column($this->items(), 'kode'))
+            ->delete();
+    }
+};

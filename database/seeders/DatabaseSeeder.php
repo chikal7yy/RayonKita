@@ -11,7 +11,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             RayonSeeder::class,
-            PembiasaanSeeder::class,
         ]);
     }
 }

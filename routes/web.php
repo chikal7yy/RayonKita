@@ -1,14 +1,16 @@
 <?php
 
-use App\Http\Controllers\AdminExportController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Export\AdminExportController;
+use App\Http\Controllers\Export\PsExportController;
 use App\Http\Controllers\JadwalPiketController;
 use App\Http\Controllers\JurnalController;
 use App\Http\Controllers\KeterlambatanController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\PsExportController;
+use App\Http\Controllers\PsDashboardController;
 use App\Http\Controllers\RayonController;
+use App\Http\Controllers\SiswaDashboardController;
 use Illuminate\Support\Facades\Route;
 
 // Login
@@ -34,7 +36,7 @@ Route::middleware('auth')->group(function () {
 
 // Admin
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('dashboard', [DashboardController::class, 'admin'])->name('dashboard');
+    Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('jurnal', [JurnalController::class, 'adminIndex'])->name('jurnal.index');
     Route::post('jurnal', [JurnalController::class, 'adminStore'])->name('jurnal.store');
@@ -56,7 +58,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 // Pembimbing Siswa (PS)
 Route::middleware(['auth', 'role:ps'])->prefix('ps')->name('ps.')->group(function () {
-    Route::get('dashboard', [DashboardController::class, 'ps'])->name('dashboard');
+    Route::get('dashboard', [PsDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('keterlambatan', [KeterlambatanController::class, 'psIndex'])->name('keterlambatan.index');
     Route::post('keterlambatan', [KeterlambatanController::class, 'psStore'])->name('keterlambatan.store');
@@ -75,7 +77,7 @@ Route::middleware(['auth', 'role:ps'])->prefix('ps')->name('ps.')->group(functio
 
 // Siswa
 Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
-    Route::get('dashboard', [DashboardController::class, 'siswa'])->name('dashboard');
+    Route::get('dashboard', [SiswaDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
     Route::post('jurnal', [JurnalController::class, 'store'])->name('jurnal.store');

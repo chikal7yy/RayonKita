@@ -94,7 +94,7 @@
                                             </form>
                                         @else
                                             <span class="text-muted small me-2">
-                                                {{ $jurnal->confirmed_at?->format('d/m/Y H:i') }}
+                                                {{ $jurnal->confirmed_at->format('d/m/Y') }}
                                             </span>
                                         @endif
                                         <button type="button"

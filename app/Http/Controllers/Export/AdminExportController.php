@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Export;
 
 use App\Models\Jurnal;
 use App\Models\Keterlambatan;
