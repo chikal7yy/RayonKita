@@ -3,12 +3,20 @@
 
 @section('content')
 <div class="rk-card">
-    <div class="rk-card-head">
+    <div class="rk-card-head flex-wrap gap-2">
         <div>
             <h2>Rayon {{ $rayon->nama_rayon }}</h2>
             <div class="rk-sub">
                 Pembimbing Siswa: <strong>{{ $rayon->ps?->name ?? '-' }}</strong> · Total {{ $rayon->siswas->count() }} siswa
             </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ route('admin.export.rayon.show', $rayon) }}" class="btn btn-sm btn-success">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+            </a>
+            <a href="{{ route('admin.rayon.index') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Kembali
+            </a>
         </div>
     </div>
     @if ($rayon->siswas->isEmpty())

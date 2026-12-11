@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminSiswaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Export\AdminExportController;
 use App\Http\Controllers\Export\PsExportController;
@@ -48,9 +49,18 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('rayon', [RayonController::class, 'index'])->name('rayon.index');
     Route::get('rayon/{id}', [RayonController::class, 'show'])->name('rayon.show');
 
+    // Pengelola Data Murid
+    Route::get('siswa', [AdminSiswaController::class, 'index'])->name('siswa.index');
+    Route::post('siswa', [AdminSiswaController::class, 'store'])->name('siswa.store');
+    Route::get('siswa/{id}', [AdminSiswaController::class, 'show'])->name('siswa.show');
+    Route::put('siswa/{id}', [AdminSiswaController::class, 'update'])->name('siswa.update');
+    Route::delete('siswa/{id}', [AdminSiswaController::class, 'destroy'])->name('siswa.destroy');
+
     Route::get('export/download', [AdminExportController::class, 'download'])->name('export.download');
     Route::get('export/infak', [AdminExportController::class, 'infak'])->name('export.infak');
     Route::get('export/keterlambatan', [AdminExportController::class, 'keterlambatan'])->name('export.keterlambatan');
+    Route::get('export/rayon', [AdminExportController::class, 'rayon'])->name('export.rayon');
+    Route::get('export/rayon/{id}', [AdminExportController::class, 'rayonDetail'])->name('export.rayon.show');
 
     Route::get('profil', [ProfileController::class, 'admin'])->name('profile');
     Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');

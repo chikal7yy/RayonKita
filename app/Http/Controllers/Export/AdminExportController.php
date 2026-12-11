@@ -134,6 +134,84 @@ class AdminExportController extends ExportController
         return $this->downloadXlsx($xlsx, $fileName);
     }
 
+    // admin export excel: unduh daftar rayon beserta seluruh anggota siswanya
+    public function rayon()
+    {
+        $rayons = Rayon::with([
+            'ps',
+            'siswas' => function ($q) {
+                return $q->orderBy('name');
+            },
+        ])
+            ->withCount('siswas')
+            ->orderBy('nama_rayon')
+            ->get();
+
+        $rowsRayon = $rayons->map(function (Rayon $rayon, int $idx) {
+            return [
+                $idx + 1,
+                $rayon->nama_rayon,
+                $rayon->ps?->name ?? '-',
+                $rayon->ps?->email ?? '-',
+                (int) $rayon->siswas_count,
+            ];
+        })->all();
+
+        $rowsAnggota = [];
+        $no = 1;
+        foreach ($rayons as $rayon) {
+            foreach ($rayon->siswas as $siswa) {
+                $rowsAnggota[] = [
+                    $no++,
+                    $rayon->nama_rayon,
+                    $rayon->ps?->name ?? '-',
+                    $siswa->name,
+                    $siswa->email,
+                ];
+            }
+        }
+
+        $xlsx = (new SimpleXlsx)
+            ->addSheet('Daftar Rayon', ['No', 'Rayon', 'Pembimbing Siswa', 'Email PS', 'Jumlah Siswa'], $rowsRayon)
+            ->addSheet('Anggota Rayon', ['No', 'Rayon', 'Pembimbing Siswa', 'Nama Siswa', 'Email Siswa'], $rowsAnggota);
+
+        return $this->downloadXlsx($xlsx, 'data_rayon_dan_anggota.xlsx');
+    }
+
+    // admin export excel: unduh detail rayon terpilih beserta daftar anggota siswanya
+    public function rayonDetail(int $id)
+    {
+        $rayon = Rayon::with([
+            'ps',
+            'siswas' => function ($q) {
+                return $q->orderBy('name');
+            },
+        ])->findOrFail($id);
+
+        $rowsInfo = [[
+            $rayon->nama_rayon,
+            $rayon->ps?->name ?? '-',
+            $rayon->ps?->email ?? '-',
+            $rayon->siswas->count(),
+        ]];
+
+        $rowsAnggota = $rayon->siswas->values()->map(function (User $siswa, int $idx) {
+            return [
+                $idx + 1,
+                $siswa->name,
+                $siswa->email,
+            ];
+        })->all();
+
+        $xlsx = (new SimpleXlsx)
+            ->addSheet('Info Rayon', ['Rayon', 'Pembimbing Siswa', 'Email PS', 'Jumlah Siswa'], $rowsInfo)
+            ->addSheet('Anggota Rayon', ['No', 'Nama Siswa', 'Email'], $rowsAnggota);
+
+        $fileName = 'anggota_rayon_' . Str::slug($rayon->nama_rayon, '_') . '.xlsx';
+
+        return $this->downloadXlsx($xlsx, $fileName);
+    }
+
     // susun dan unduh file .xlsx lengkap untuk admin
     private function exportXlsx(?int $jurnalId, ?array $rayonIds, ?int $rayonIdForFile, ?int $pembiasaanId)
     {

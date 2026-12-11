@@ -41,6 +41,11 @@
                                 <i class="bi bi-diagram-3"></i><span>Rayon</span>
                             </a>
                         </li>
+                        <li>
+                            <a href="{{ route('admin.siswa.index') }}" class="{{ request()->routeIs('admin.siswa.*') ? 'active' : '' }}">
+                                <i class="bi bi-people"></i><span>Data Murid</span>
+                            </a>
+                        </li>
                     @elseif (auth()->user()->isPs())
                         <li>
                             <a href="{{ route('ps.dashboard') }}" class="{{ request()->routeIs('ps.dashboard') ? 'active' : '' }}">

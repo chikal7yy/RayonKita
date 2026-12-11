@@ -3,11 +3,14 @@
 
 @section('content')
 <div class="rk-card">
-    <div class="rk-card-head">
+    <div class="rk-card-head flex-wrap gap-2">
         <div>
             <h2>Daftar Rayon</h2>
             <div class="rk-sub">Data Rayon, Pembimbing Siswa (PS), dan jumlah anggota (read-only)</div>
         </div>
+        <a href="{{ route('admin.export.rayon') }}" class="btn btn-sm btn-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
     </div>
     @if ($rayons->isEmpty())
         <div class="rk-card-pad">
