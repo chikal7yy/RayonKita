@@ -6,10 +6,10 @@ use App\Models\Rayon;
 
 class RayonController extends Controller
 {
-    // admin rayon: tampilkan daftar rayon beserta PS dan jumlah siswa (read-only)
+    // admin rayon: tampilkan daftar rayon beserta PS, bendahara, dan jumlah siswa (read-only)
     public function index()
     {
-        $rayons = Rayon::with('ps')
+        $rayons = Rayon::with(['ps', 'bendahara.user'])
             ->withCount('siswas')
             ->orderBy('nama_rayon')
             ->get();
@@ -22,8 +22,9 @@ class RayonController extends Controller
     {
         $rayon = Rayon::with([
             'ps',
+            'bendahara.user',
             'siswas' => function ($q) {
-                return $q->orderBy('name');
+                return $q->with('murid')->orderBy('name');
             },
         ])->findOrFail($id);
 

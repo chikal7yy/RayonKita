@@ -7,7 +7,9 @@
         <div>
             <h2>Rayon {{ $rayon->nama_rayon }}</h2>
             <div class="rk-sub">
-                Pembimbing Siswa: <strong>{{ $rayon->ps?->name ?? '-' }}</strong> · Total {{ $rayon->siswas->count() }} siswa
+                Pembimbing Siswa: <strong>{{ $rayon->ps?->name ?? '-' }}</strong> ·
+                Bendahara: <strong>{{ $rayon->bendahara?->user?->name ?? 'Belum ditentukan' }}</strong> ·
+                Total {{ $rayon->siswas->count() }} siswa
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
@@ -37,7 +39,12 @@
                     @foreach ($rayon->siswas as $index => $siswa)
                         <tr>
                             <td>{{ $index + 1 }}</td>
-                            <td class="fw-semibold">{{ $siswa->name }}</td>
+                            <td class="fw-semibold">
+                                {{ $siswa->name }}
+                                @if ($siswa->murid?->is_bendahara)
+                                    <span class="badge text-bg-success ms-1">Bendahara</span>
+                                @endif
+                            </td>
                             <td class="text-muted">{{ $siswa->email }}</td>
                         </tr>
                     @endforeach

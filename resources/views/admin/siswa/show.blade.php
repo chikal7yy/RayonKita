@@ -28,28 +28,28 @@
 @endif
 
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-card-pad h-100">
             <div class="text-muted small mb-1">Total Keterlambatan</div>
             <div class="fs-4 fw-bold text-danger">{{ $totalKeterlambatan }} kali</div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-card-pad h-100">
-            <div class="text-muted small mb-1">Jadwal Piket</div>
-            <div class="fs-4 fw-bold text-primary">{{ $siswa->jadwalPikets->count() }} hari</div>
+            <div class="text-muted small mb-1">Total Infak Murid</div>
+            <div class="fs-4 fw-bold text-success">Rp {{ number_format($totalInfak, 0, ',', '.') }}</div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-card-pad h-100">
-            <div class="text-muted small mb-1">Pembiasaan Terlaksana</div>
-            <div class="fs-4 fw-bold text-success">{{ $totalPembiasaan }}</div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="rk-card rk-card-pad h-100">
-            <div class="text-muted small mb-1">Total Infak</div>
-            <div class="fs-4 fw-bold text-dark">Rp {{ number_format($totalInfak, 0, ',', '.') }}</div>
+            <div class="text-muted small mb-1">Jabatan Rayon</div>
+            <div class="fs-5 fw-bold">
+                @if ($siswa->murid?->is_bendahara)
+                    <span class="badge text-bg-success">Bendahara Rayon</span>
+                @else
+                    <span class="text-muted">Anggota Rayon</span>
+                @endif
+            </div>
         </div>
     </div>
 </div>
@@ -151,22 +151,42 @@
         <div class="rk-card">
             <div class="rk-card-head">
                 <div>
-                    <h2>Jadwal Piket</h2>
-                    <div class="rk-sub">Hari piket rayon siswa</div>
+                    <h2>Riwayat Transaksi Infak</h2>
+                    <div class="rk-sub">Catatan infak Pagi Berbagi &amp; Infak Masjid yang diinput oleh Bendahara</div>
                 </div>
             </div>
-            @if ($siswa->jadwalPikets->isEmpty())
+            @if ($infakTransaksis->isEmpty())
                 <div class="rk-card-pad">
-                    <x-empty icon="bi-calendar2-check" text="Belum ada jadwal piket." />
+                    <x-empty icon="bi-cash-stack" text="Belum ada transaksi infak untuk murid ini." />
                 </div>
             @else
-                <div class="rk-card-pad d-flex flex-wrap gap-2">
-                    @foreach ($siswa->jadwalPikets as $jadwal)
-                        <span class="badge text-bg-light border text-dark px-3 py-2">
-                            <i class="bi bi-calendar-check me-1 text-success"></i>
-                            {{ \App\Models\JadwalPiket::HARI[$jadwal->hari] ?? ucfirst($jadwal->hari) }}
-                        </span>
-                    @endforeach
+                <div class="table-responsive">
+                    <table class="table rk-table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Jenis</th>
+                                <th>Keterangan</th>
+                                <th class="text-end">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($infakTransaksis as $t)
+                                <tr>
+                                    <td>{{ $t->tanggal->format('d/m/Y') }}</td>
+                                    <td>
+                                        <span class="badge {{ $t->jenis_infak === 'pagi_berbagi' ? 'text-bg-success' : 'text-bg-primary' }}">
+                                            {{ $t->jenisLabel() }}
+                                        </span>
+                                    </td>
+                                    <td class="small">{{ $t->keterangan }}</td>
+                                    <td class="text-end fw-semibold text-success">
+                                        Rp {{ number_format($t->nominal, 0, ',', '.') }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
                 </div>
             @endif
         </div>

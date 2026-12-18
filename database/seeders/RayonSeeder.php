@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Guru;
+use App\Models\Murid;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -653,8 +655,8 @@ class RayonSeeder extends Seeder
             ],
         ];
 
-        DB::transaction(function () use ($dataRayon): void {
-            foreach ($dataRayon as $data) {
+        foreach ($dataRayon as $data) {
+            DB::transaction(function () use ($data): void {
                 $ps = User::updateOrCreate(
                     ['email' => $data['ps']['email']],
                     [
@@ -663,6 +665,11 @@ class RayonSeeder extends Seeder
                         'role' => 'ps',
                         'rayon_id' => null,
                     ]
+                );
+
+                Guru::updateOrCreate(
+                    ['user_id' => $ps->id],
+                    ['nip' => null]
                 );
 
                 $rayonId = DB::table('tb_rayons')
@@ -683,7 +690,7 @@ class RayonSeeder extends Seeder
                 }
 
                 foreach ($data['siswa'] as $siswa) {
-                    User::updateOrCreate(
+                    $siswaUser = User::updateOrCreate(
                         ['email' => $siswa['email']],
                         [
                             'name' => $siswa['nama'],
@@ -692,8 +699,13 @@ class RayonSeeder extends Seeder
                             'rayon_id' => $rayonId,
                         ]
                     );
+
+                    Murid::updateOrCreate(
+                        ['user_id' => $siswaUser->id],
+                        ['rayon_id' => $rayonId]
+                    );
                 }
-            }
-        });
+            });
+        }
     }
 }

@@ -82,6 +82,10 @@ class AdminSiswaTest extends TestCase
         $this->assertSame(User::ROLE_SISWA, $siswa->role);
         $this->assertSame($rayon->id, $siswa->rayon_id);
         $this->assertTrue(Hash::check('rahasia123', $siswa->password));
+        $this->assertDatabaseHas('tb_murids', [
+            'user_id' => $siswa->id,
+            'rayon_id' => $rayon->id,
+        ]);
     }
 
     public function test_admin_cannot_add_student_with_duplicate_email(): void

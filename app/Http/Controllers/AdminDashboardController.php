@@ -2,119 +2,92 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Jurnal;
-use App\Models\Pembiasaan;
+use App\Models\InfakTransaksi;
 use App\Models\Rayon;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class AdminDashboardController extends Controller
 {
-    // admin dashboard: statistik pembiasaan, keterlambatan, dan peringkat infak
-    public function index(Request $request)
+    /** Admin dashboard: ringkasan petty cash infak (Pagi Berbagi & Infak Masjid) & keterlambatan. */
+    public function index(Request $request): View
     {
-        $jurnals = Jurnal::orderByDesc('tanggal_mulai')->get();
         $rayons = Rayon::orderBy('nama_rayon')->get();
 
-        $jurnalId = $request->integer('jurnal_id') ?: null;
         $rayonId = $request->integer('rayon_id') ?: null;
+        $tanggalMulai = $request->input('tanggal_mulai');
+        $tanggalAkhir = $request->input('tanggal_akhir');
         $urutanInfak = $request->input('urutan_infak', 'desc') === 'asc' ? 'asc' : 'desc';
         $urutanTelat = $request->input('urutan_telat', 'desc') === 'asc' ? 'asc' : 'desc';
-        $selectedJurnal = $jurnalId ? $jurnals->firstWhere('id', $jurnalId) : null;
 
         $totalRayon = $rayons->count();
         $totalSiswa = User::where('role', User::ROLE_SISWA)->count();
         $totalPs = User::where('role', User::ROLE_PS)->count();
-        $totalJurnalConfirmed = $jurnals->where('is_confirmed', true)->count();
 
-        $pembiasaanStats = Pembiasaan::query()
-            ->leftJoin('tb_jurnals as j', function ($join) use ($jurnalId, $rayonId) {
-                $join->on('tb_pembiasaans.id', '=', 'j.pembiasaan_id')
-                    ->where('j.melaksanakan', '=', true);
-
-                if ($jurnalId) {
-                    $join->where('j.periode_id', '=', $jurnalId);
-                }
-
-                if ($rayonId) {
-                    $join->whereIn('j.user_id', function ($sub) use ($rayonId) {
-                        $sub->select('id')
-                            ->from('tb_users')
-                            ->where('rayon_id', $rayonId);
-                    });
-                }
-            })
-            ->select(
-                'tb_pembiasaans.id',
-                'tb_pembiasaans.nama',
-                'tb_pembiasaans.tipe',
-                'tb_pembiasaans.kategori',
-                DB::raw('COUNT(j.id) as total_pelaksanaan'),
-                DB::raw('COUNT(DISTINCT j.user_id) as total_siswa')
-            )
-            ->groupBy('tb_pembiasaans.id', 'tb_pembiasaans.nama', 'tb_pembiasaans.tipe', 'tb_pembiasaans.kategori', 'tb_pembiasaans.urutan')
-            ->orderBy('tb_pembiasaans.urutan')
-            ->get();
-
-        $peringkatInfak = $this->peringkatInfak($jurnalId, $urutanInfak);
-        $statistikKeterlambatan = $this->statistikKeterlambatan($selectedJurnal, $urutanTelat);
+        $ringkasanInfak = InfakTransaksi::ringkasanSaldo($rayonId ? [$rayonId] : null);
+        $peringkatInfak = $this->peringkatInfak($tanggalMulai, $tanggalAkhir, $urutanInfak);
+        $statistikKeterlambatan = $this->statistikKeterlambatan($tanggalMulai, $tanggalAkhir, $urutanTelat);
 
         return view('admin.dashboard', compact(
             'totalRayon',
             'totalSiswa',
             'totalPs',
-            'totalJurnalConfirmed',
-            'jurnals',
             'rayons',
-            'jurnalId',
             'rayonId',
+            'tanggalMulai',
+            'tanggalAkhir',
             'urutanInfak',
             'urutanTelat',
-            'pembiasaanStats',
+            'ringkasanInfak',
             'peringkatInfak',
             'statistikKeterlambatan'
         ));
     }
 
-    // admin tabel: hitung peringkat total nominal infak per rayon
-    public function peringkatInfak(?int $jurnalId, string $urutan = 'desc')
+    /** Hitung rekap & peringkat petty cash infak per rayon. */
+    public function peringkatInfak(?string $tanggalMulai, ?string $tanggalAkhir, string $urutan = 'desc')
     {
         return Rayon::query()
-            ->leftJoin('tb_users as u', 'tb_rayons.id', '=', 'u.rayon_id')
-            ->leftJoin('tb_jurnals as j', function ($join) use ($jurnalId) {
-                $join->on('u.id', '=', 'j.user_id')
-                    ->whereNotNull('j.jenis_infak')
-                    ->where('j.melaksanakan', '=', true);
+            ->leftJoin('tb_infak_transaksis as t', function ($join) use ($tanggalMulai, $tanggalAkhir) {
+                $join->on('tb_rayons.id', '=', 't.rayon_id');
 
-                if ($jurnalId) {
-                    $join->where('j.periode_id', '=', $jurnalId);
+                if ($tanggalMulai) {
+                    $join->whereDate('t.tanggal', '>=', $tanggalMulai);
+                }
+                if ($tanggalAkhir) {
+                    $join->whereDate('t.tanggal', '<=', $tanggalAkhir);
                 }
             })
             ->select(
                 'tb_rayons.id',
                 'tb_rayons.nama_rayon',
-                DB::raw('COALESCE(SUM(j.nominal), 0) as total_nominal'),
-                DB::raw('COUNT(j.id) as jumlah_laporan')
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' AND t.jenis_infak = 'pagi_berbagi' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' AND t.jenis_infak = 'pagi_berbagi' THEN t.nominal ELSE 0 END), 0) as saldo_pagi_berbagi"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' AND t.jenis_infak = 'infak_masjid' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' AND t.jenis_infak = 'infak_masjid' THEN t.nominal ELSE 0 END), 0) as saldo_infak_masjid"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' THEN t.nominal ELSE 0 END), 0) as total_masuk"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' THEN t.nominal ELSE 0 END), 0) as total_keluar"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' THEN t.nominal ELSE 0 END), 0) as total_saldo"),
+                DB::raw('COUNT(t.id) as jumlah_transaksi')
             )
             ->groupBy('tb_rayons.id', 'tb_rayons.nama_rayon')
-            ->orderBy('total_nominal', $urutan)
+            ->orderBy('total_saldo', $urutan)
             ->orderBy('tb_rayons.nama_rayon')
             ->get();
     }
 
-    // admin tabel: hitung jumlah keterlambatan dan siswa terlambat per rayon
-    public function statistikKeterlambatan(?Jurnal $jurnal, string $urutan = 'desc')
+    /** Hitung jumlah keterlambatan dan siswa terlambat per rayon. */
+    public function statistikKeterlambatan(?string $tanggalMulai, ?string $tanggalAkhir, string $urutan = 'desc')
     {
         return Rayon::query()
-            ->leftJoin('tb_keterlambatans as k', function ($join) use ($jurnal) {
+            ->leftJoin('tb_keterlambatans as k', function ($join) use ($tanggalMulai, $tanggalAkhir) {
                 $join->on('tb_rayons.id', '=', 'k.rayon_id');
 
-                if ($jurnal) {
-                    $join->whereBetween('k.tanggal', [
-                        $jurnal->tanggal_mulai->toDateString(),
-                        $jurnal->tanggal_akhir->toDateString(),
-                    ]);
+                if ($tanggalMulai) {
+                    $join->whereDate('k.tanggal', '>=', $tanggalMulai);
+                }
+                if ($tanggalAkhir) {
+                    $join->whereDate('k.tanggal', '<=', $tanggalAkhir);
                 }
             })
             ->select(

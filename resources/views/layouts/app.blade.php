@@ -32,8 +32,8 @@
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('admin.jurnal.index') }}" class="{{ request()->routeIs('admin.jurnal.*') ? 'active' : '' }}">
-                                <i class="bi bi-calendar-week"></i><span>Jurnal</span>
+                            <a href="{{ route('admin.infak.index') }}" class="{{ request()->routeIs('admin.infak.*') ? 'active' : '' }}">
+                                <i class="bi bi-cash-stack"></i><span>Transaksi Infak</span>
                             </a>
                         </li>
                         <li>
@@ -53,13 +53,18 @@
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('ps.keterlambatan.index') }}" class="{{ request()->routeIs('ps.keterlambatan.*') ? 'active' : '' }}">
-                                <i class="bi bi-clock-history"></i><span>Keterlambatan</span>
+                            <a href="{{ route('ps.infak.index') }}" class="{{ request()->routeIs('ps.infak.*') ? 'active' : '' }}">
+                                <i class="bi bi-cash-stack"></i><span>Transaksi Infak</span>
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('ps.jadwal.index') }}" class="{{ request()->routeIs('ps.jadwal.*') ? 'active' : '' }}">
-                                <i class="bi bi-calendar2-check"></i><span>Jadwal Piket</span>
+                            <a href="{{ route('ps.bendahara.index') }}" class="{{ request()->routeIs('ps.bendahara.*') ? 'active' : '' }}">
+                                <i class="bi bi-person-check"></i><span>Bendahara</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('ps.keterlambatan.index') }}" class="{{ request()->routeIs('ps.keterlambatan.*') ? 'active' : '' }}">
+                                <i class="bi bi-clock-history"></i><span>Keterlambatan</span>
                             </a>
                         </li>
                     @else
@@ -69,13 +74,20 @@
                             </a>
                         </li>
                         <li>
-                            <a href="{{ route('siswa.jurnal.index') }}" class="{{ request()->routeIs('siswa.jurnal.*') ? 'active' : '' }}">
-                                <i class="bi bi-journal-text"></i><span>Jurnal Karakter</span>
+                            <a href="{{ route('siswa.infak.index') }}" class="{{ request()->routeIs('siswa.infak.*') ? 'active' : '' }}">
+                                <i class="bi bi-wallet2"></i><span>Infak Rayon</span>
                             </a>
                         </li>
+                        @if (auth()->user()->isBendahara())
+                            <li>
+                                <a href="{{ route('siswa.bendahara.infak.index') }}" class="{{ request()->routeIs('siswa.bendahara.*') ? 'active' : '' }}">
+                                    <i class="bi bi-cash-coin"></i><span>Petty Cash Bendahara</span>
+                                </a>
+                            </li>
+                        @endif
                         <li>
-                            <a href="{{ route('siswa.jadwal.index') }}" class="{{ request()->routeIs('siswa.jadwal.*') ? 'active' : '' }}">
-                                <i class="bi bi-calendar2-check"></i><span>Jadwal Piket</span>
+                            <a href="{{ route('siswa.keterlambatan.index') }}" class="{{ request()->routeIs('siswa.keterlambatan.*') ? 'active' : '' }}">
+                                <i class="bi bi-clock-history"></i><span>Keterlambatan</span>
                             </a>
                         </li>
                     @endif
@@ -98,7 +110,7 @@
                                 <div class="nama">{{ auth()->user()->name }}</div>
                                 <div class="role">
                                     @if (auth()->user()->isSiswa())
-                                        Siswa, {{ auth()->user()->rayon?->nama_rayon ?? '-' }}
+                                        {{ auth()->user()->isBendahara() ? 'Bendahara' : 'Siswa' }}, {{ auth()->user()->rayon?->nama_rayon ?? '-' }}
                                     @elseif (auth()->user()->isPs())
                                         PS, {{ auth()->user()->rayonBinaan->pluck('nama_rayon')->join(', ') ?: '-' }}
                                     @else

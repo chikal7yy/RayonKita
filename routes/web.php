@@ -5,10 +5,10 @@ use App\Http\Controllers\AdminSiswaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Export\AdminExportController;
 use App\Http\Controllers\Export\PsExportController;
-use App\Http\Controllers\JadwalPiketController;
-use App\Http\Controllers\JurnalController;
+use App\Http\Controllers\InfakTransaksiController;
 use App\Http\Controllers\KeterlambatanController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PsBendaharaController;
 use App\Http\Controllers\PsDashboardController;
 use App\Http\Controllers\RayonController;
 use App\Http\Controllers\SiswaDashboardController;
@@ -39,13 +39,10 @@ Route::middleware('auth')->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('jurnal', [JurnalController::class, 'adminIndex'])->name('jurnal.index');
-    Route::post('jurnal', [JurnalController::class, 'adminStore'])->name('jurnal.store');
-    Route::put('jurnal/{id}', [JurnalController::class, 'adminUpdate'])->name('jurnal.update');
-    Route::patch('jurnal/{id}/confirm', [JurnalController::class, 'confirm'])->name('jurnal.confirm');
-    Route::delete('jurnal/{id}', [JurnalController::class, 'destroy'])->name('jurnal.destroy');
+    // Transaksi Infak & Petty Cash (Pantau)
+    Route::get('infak', [InfakTransaksiController::class, 'adminIndex'])->name('infak.index');
 
-    // Rayon read-only (tidak ada tambah/ubah/hapus/ganti PS)
+    // Rayon read-only
     Route::get('rayon', [RayonController::class, 'index'])->name('rayon.index');
     Route::get('rayon/{id}', [RayonController::class, 'show'])->name('rayon.show');
 
@@ -56,7 +53,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::put('siswa/{id}', [AdminSiswaController::class, 'update'])->name('siswa.update');
     Route::delete('siswa/{id}', [AdminSiswaController::class, 'destroy'])->name('siswa.destroy');
 
-    Route::get('export/download', [AdminExportController::class, 'download'])->name('export.download');
+    // Export Excel
     Route::get('export/infak', [AdminExportController::class, 'infak'])->name('export.infak');
     Route::get('export/keterlambatan', [AdminExportController::class, 'keterlambatan'])->name('export.keterlambatan');
     Route::get('export/rayon', [AdminExportController::class, 'rayon'])->name('export.rayon');
@@ -73,28 +70,32 @@ Route::middleware(['auth', 'role:ps'])->prefix('ps')->name('ps.')->group(functio
     Route::get('keterlambatan', [KeterlambatanController::class, 'psIndex'])->name('keterlambatan.index');
     Route::post('keterlambatan', [KeterlambatanController::class, 'psStore'])->name('keterlambatan.store');
 
-    Route::get('jadwal-piket', [JadwalPiketController::class, 'psIndex'])->name('jadwal.index');
-    Route::post('jadwal-piket', [JadwalPiketController::class, 'store'])->name('jadwal.store');
-    Route::delete('jadwal-piket/{id}', [JadwalPiketController::class, 'destroy'])->name('jadwal.destroy');
+    Route::get('infak', [InfakTransaksiController::class, 'psIndex'])->name('infak.index');
 
-    Route::get('export/mingguan', [PsExportController::class, 'mingguan'])->name('export.mingguan');
-    Route::get('export/jadwal-piket', [PsExportController::class, 'jadwalPiket'])->name('export.jadwal_piket');
+    Route::get('bendahara', [PsBendaharaController::class, 'index'])->name('bendahara.index');
+    Route::post('bendahara/assign', [PsBendaharaController::class, 'assign'])->name('bendahara.assign');
+    Route::delete('bendahara/{muridId}', [PsBendaharaController::class, 'revoke'])->name('bendahara.revoke');
+
+    Route::get('export/infak', [PsExportController::class, 'infak'])->name('export.infak');
     Route::get('export/keterlambatan', [PsExportController::class, 'keterlambatan'])->name('export.keterlambatan');
 
     Route::get('profil', [ProfileController::class, 'ps'])->name('profile');
     Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
-// Siswa
+// Siswa (dan Bendahara jika ditunjuk PS)
 Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::get('dashboard', [SiswaDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('jurnal', [JurnalController::class, 'index'])->name('jurnal.index');
-    Route::post('jurnal', [JurnalController::class, 'store'])->name('jurnal.store');
-
+    Route::get('infak', [InfakTransaksiController::class, 'siswaIndex'])->name('infak.index');
     Route::get('keterlambatan', [KeterlambatanController::class, 'siswaIndex'])->name('keterlambatan.index');
 
-    Route::get('jadwal-piket', [JadwalPiketController::class, 'siswaIndex'])->name('jadwal.index');
+    Route::middleware('bendahara')->prefix('bendahara')->name('bendahara.')->group(function () {
+        Route::get('infak', [InfakTransaksiController::class, 'bendaharaIndex'])->name('infak.index');
+        Route::post('infak', [InfakTransaksiController::class, 'bendaharaStore'])->name('infak.store');
+        Route::put('infak/{id}', [InfakTransaksiController::class, 'bendaharaUpdate'])->name('infak.update');
+        Route::delete('infak/{id}', [InfakTransaksiController::class, 'bendaharaDestroy'])->name('infak.destroy');
+    });
 
     Route::get('profil', [ProfileController::class, 'siswa'])->name('profile');
     Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');

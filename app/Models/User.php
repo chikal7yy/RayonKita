@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
@@ -46,19 +47,19 @@ class User extends Authenticatable
         return $this->hasMany(Rayon::class, 'ps_id');
     }
 
-    public function jurnals(): HasMany
+    public function murid(): HasOne
     {
-        return $this->hasMany(JurnalIsian::class, 'user_id');
+        return $this->hasOne(Murid::class, 'user_id');
+    }
+
+    public function guru(): HasOne
+    {
+        return $this->hasOne(Guru::class, 'user_id');
     }
 
     public function keterlambatans(): HasMany
     {
         return $this->hasMany(Keterlambatan::class, 'siswa_id');
-    }
-
-    public function jadwalPikets(): HasMany
-    {
-        return $this->hasMany(JadwalPiket::class, 'siswa_id');
     }
 
     public function isAdmin(): bool
@@ -74,6 +75,11 @@ class User extends Authenticatable
     public function isSiswa(): bool
     {
         return $this->role === self::ROLE_SISWA;
+    }
+
+    public function isBendahara(): bool
+    {
+        return $this->isSiswa() && (bool) $this->murid?->is_bendahara;
     }
 
     public function roleLabel(): string

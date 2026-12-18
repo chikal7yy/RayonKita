@@ -3,111 +3,108 @@
 namespace App\Http\Controllers\Export;
 
 use App\Http\Controllers\Controller;
-
-use App\Models\Jurnal;
-use App\Models\Pembiasaan;
+use App\Models\InfakTransaksi;
 use App\Models\Rayon;
 use App\Support\SimpleXlsx;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 abstract class ExportController extends Controller
 {
-    // susun statistik pembiasaan untuk sheet Statistik Pembiasaan
-    protected function buildStatistikPembiasaan(?int $jurnalId, ?array $rayonIds, ?int $pembiasaanId, bool $onlyConfirmed = false): array
-    {
-        $statQuery = Pembiasaan::query()
-            ->leftJoin('tb_jurnals as j', function ($join) use ($jurnalId, $rayonIds, $onlyConfirmed) {
-                $join->on('tb_pembiasaans.id', '=', 'j.pembiasaan_id')
-                    ->where('j.melaksanakan', '=', true);
-
-                if ($jurnalId) {
-                    $join->where('j.periode_id', '=', $jurnalId);
-                } elseif ($onlyConfirmed) {
-                    $join->whereIn('j.periode_id', function ($sub) {
-                        $sub->select('id')->from('tb_periodes')->where('is_confirmed', true);
-                    });
-                }
-
-                if ($rayonIds !== null) {
-                    if (empty($rayonIds)) {
-                        $join->whereRaw('1 = 0');
-                    } else {
-                        $join->whereIn('j.user_id', function ($sub) use ($rayonIds) {
-                            $sub->select('id')->from('tb_users')->whereIn('rayon_id', $rayonIds);
-                        });
-                    }
-                }
-            })
-            ->when($pembiasaanId, function ($q) use ($pembiasaanId) {
-                return $q->where('tb_pembiasaans.id', $pembiasaanId);
-            })
-            ->select(
-                'tb_pembiasaans.nama',
-                'tb_pembiasaans.tipe',
-                'tb_pembiasaans.kategori',
-                DB::raw('COUNT(j.id) as total_pelaksanaan'),
-                DB::raw('COUNT(DISTINCT j.user_id) as total_siswa')
-            )
-            ->groupBy('tb_pembiasaans.id', 'tb_pembiasaans.nama', 'tb_pembiasaans.tipe', 'tb_pembiasaans.kategori', 'tb_pembiasaans.urutan')
-            ->orderBy('tb_pembiasaans.urutan')
-            ->get();
-
-        return $statQuery->map(function ($row) {
-            return [
-                $row->nama,
-                ucfirst($row->tipe),
-                ucfirst($row->kategori),
-                (int) $row->total_siswa,
-                (int) $row->total_pelaksanaan,
-            ];
-        })->all();
-    }
-
-    // susun rekap nominal infak per Rayon
-    protected function buildRekapInfakRayon(?int $jurnalId, ?array $rayonIds, bool $onlyConfirmed = false, string $urutan = 'desc'): array
-    {
-        $infakPerRayon = Rayon::query()
+    /** Susun rekap saldo petty cash infak per Rayon. */
+    protected function buildRekapInfakRayon(
+        ?array $rayonIds,
+        ?string $tanggalMulai = null,
+        ?string $tanggalAkhir = null,
+        string $urutan = 'desc'
+    ): array {
+        $rows = Rayon::query()
             ->when($rayonIds !== null, function ($q) use ($rayonIds) {
                 return empty($rayonIds)
                     ? $q->whereRaw('1 = 0')
                     : $q->whereIn('tb_rayons.id', $rayonIds);
             })
-            ->leftJoin('tb_users as u', 'tb_rayons.id', '=', 'u.rayon_id')
-            ->leftJoin('tb_jurnals as j', function ($join) use ($jurnalId, $onlyConfirmed) {
-                $join->on('u.id', '=', 'j.user_id')
-                    ->whereNotNull('j.jenis_infak')
-                    ->where('j.melaksanakan', '=', true);
+            ->leftJoin('tb_infak_transaksis as t', function ($join) use ($tanggalMulai, $tanggalAkhir) {
+                $join->on('tb_rayons.id', '=', 't.rayon_id');
 
-                if ($jurnalId) {
-                    $join->where('j.periode_id', '=', $jurnalId);
-                } elseif ($onlyConfirmed) {
-                    $join->whereIn('j.periode_id', function ($sub) {
-                        $sub->select('id')->from('tb_periodes')->where('is_confirmed', true);
-                    });
+                if ($tanggalMulai) {
+                    $join->whereDate('t.tanggal', '>=', $tanggalMulai);
+                }
+                if ($tanggalAkhir) {
+                    $join->whereDate('t.tanggal', '<=', $tanggalAkhir);
                 }
             })
             ->select(
                 'tb_rayons.nama_rayon',
-                DB::raw('COUNT(j.id) as jumlah_laporan'),
-                DB::raw('COALESCE(SUM(j.nominal), 0) as total_nominal')
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' AND t.jenis_infak = 'pagi_berbagi' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' AND t.jenis_infak = 'pagi_berbagi' THEN t.nominal ELSE 0 END), 0) as saldo_pagi_berbagi"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' AND t.jenis_infak = 'infak_masjid' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' AND t.jenis_infak = 'infak_masjid' THEN t.nominal ELSE 0 END), 0) as saldo_infak_masjid"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' THEN t.nominal ELSE 0 END), 0) as total_masuk"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' THEN t.nominal ELSE 0 END), 0) as total_keluar"),
+                DB::raw("COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'masuk' THEN t.nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN t.tipe_transaksi = 'keluar' THEN t.nominal ELSE 0 END), 0) as total_saldo"),
+                DB::raw('COUNT(t.id) as jumlah_transaksi')
             )
             ->groupBy('tb_rayons.id', 'tb_rayons.nama_rayon')
-            ->orderBy('total_nominal', $urutan)
+            ->orderBy('total_saldo', $urutan)
             ->orderBy('tb_rayons.nama_rayon')
             ->get();
 
-        return $infakPerRayon->map(function ($r, $idx) {
+        return $rows->map(function ($r, int $idx) {
             return [
                 $idx + 1,
                 $r->nama_rayon,
-                (int) $r->jumlah_laporan,
-                (float) $r->total_nominal,
+                (int) $r->jumlah_transaksi,
+                (float) $r->saldo_pagi_berbagi,
+                (float) $r->saldo_infak_masjid,
+                (float) $r->total_masuk,
+                (float) $r->total_keluar,
+                (float) $r->total_saldo,
             ];
         })->all();
     }
 
-    // simpan objek SimpleXlsx ke file sementara lalu kirim sebagai respons unduhan
+    /** Susun daftar transaksi petty cash infak. */
+    protected function buildDetailTransaksiInfak(
+        ?array $rayonIds,
+        ?string $jenisInfak = null,
+        ?string $tipeTransaksi = null,
+        ?string $tanggalMulai = null,
+        ?string $tanggalAkhir = null
+    ): array {
+        $items = InfakTransaksi::with(['rayon', 'murid.user', 'guru.user', 'creator'])
+            ->when($rayonIds !== null, function ($q) use ($rayonIds) {
+                return empty($rayonIds)
+                    ? $q->whereRaw('1 = 0')
+                    : $q->whereIn('rayon_id', $rayonIds);
+            })
+            ->when($jenisInfak, fn ($q) => $q->where('jenis_infak', $jenisInfak))
+            ->when($tipeTransaksi, fn ($q) => $q->where('tipe_transaksi', $tipeTransaksi))
+            ->when($tanggalMulai, fn ($q) => $q->whereDate('tanggal', '>=', $tanggalMulai))
+            ->when($tanggalAkhir, fn ($q) => $q->whereDate('tanggal', '<=', $tanggalAkhir))
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->get();
+
+        return $items->map(function (InfakTransaksi $item, int $idx) {
+            $masuk = $item->tipe_transaksi === InfakTransaksi::TIPE_MASUK ? (float) $item->nominal : 0.0;
+            $keluar = $item->tipe_transaksi === InfakTransaksi::TIPE_KELUAR ? (float) $item->nominal : 0.0;
+
+            return [
+                $idx + 1,
+                $item->kode_transaksi,
+                $item->tanggal->format('d/m/Y'),
+                $item->rayon?->nama_rayon ?? '-',
+                $item->jenisLabel(),
+                $item->tipeLabel(),
+                $item->murid?->user?->name ?? '-',
+                $item->guru?->user?->name ?? '-',
+                $item->keterangan,
+                $masuk,
+                $keluar,
+                $item->creator?->name ?? '-',
+            ];
+        })->all();
+    }
+
+    /** Simpan objek SimpleXlsx ke file sementara lalu kirim sebagai respons unduhan. */
     protected function downloadXlsx(SimpleXlsx $xlsx, string $fileName)
     {
         $tmpPath = tempnam(sys_get_temp_dir(), 'rk_xlsx_');
@@ -118,29 +115,5 @@ abstract class ExportController extends Controller
         return response()->download($xlsxPath, $fileName, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
-    }
-
-    // bentuk nama file .xlsx sesuai filter
-    protected function buildFileName(?Pembiasaan $pembiasaan, ?Rayon $rayon, ?Jurnal $jurnal): string
-    {
-        $parts = ['laporan'];
-
-        if ($pembiasaan) {
-            $parts[] = Str::slug($pembiasaan->nama, '_');
-        }
-
-        if ($rayon) {
-            $parts[] = Str::slug($rayon->nama_rayon, '_');
-        }
-
-        if ($jurnal) {
-            $parts[] = Str::slug($jurnal->nama, '_');
-        }
-
-        if (count($parts) === 1) {
-            $parts[] = 'semua_pembiasaan_semua_rayon';
-        }
-
-        return implode('_', $parts) . '.xlsx';
     }
 }

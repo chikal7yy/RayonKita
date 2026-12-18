@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-stat">
             <div class="ico"><i class="bi bi-diagram-3"></i></div>
             <div>
@@ -12,144 +12,125 @@
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-stat">
             <div class="ico"><i class="bi bi-person-badge"></i></div>
             <div>
-                <div class="rk-sub">Pembimbing Siswa</div>
+                <div class="rk-sub">Pembimbing Siswa (Guru)</div>
                 <div class="fs-4 fw-bold">{{ $totalPs }}</div>
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-sm-6 col-xl-4">
         <div class="rk-card rk-stat">
             <div class="ico"><i class="bi bi-people"></i></div>
             <div>
-                <div class="rk-sub">Total Siswa</div>
+                <div class="rk-sub">Total Murid</div>
                 <div class="fs-4 fw-bold">{{ $totalSiswa }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="rk-card rk-stat">
-            <div class="ico"><i class="bi bi-calendar-check"></i></div>
-            <div>
-                <div class="rk-sub">Jurnal Ter-confirm</div>
-                <div class="fs-4 fw-bold">{{ $totalJurnalConfirmed }}</div>
             </div>
         </div>
     </div>
 </div>
 
-{{-- Filter Statistik --}}
+{{-- Ringkasan Saldo Petty Cash Infak --}}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="rk-card rk-stat">
+            <div class="ico"><i class="bi bi-sunrise"></i></div>
+            <div>
+                <div class="rk-sub">Saldo Pagi Berbagi</div>
+                <div class="fs-5 fw-bold text-success">Rp {{ number_format($ringkasanInfak['pagi_berbagi_saldo'], 0, ',', '.') }}</div>
+                <div class="rk-sub" style="font-size: .72rem;">
+                    Masuk: Rp {{ number_format($ringkasanInfak['pagi_berbagi_masuk'], 0, ',', '.') }} &middot;
+                    Keluar: Rp {{ number_format($ringkasanInfak['pagi_berbagi_keluar'], 0, ',', '.') }}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rk-card rk-stat">
+            <div class="ico"><i class="bi bi-building"></i></div>
+            <div>
+                <div class="rk-sub">Saldo Infak Masjid</div>
+                <div class="fs-5 fw-bold text-primary">Rp {{ number_format($ringkasanInfak['infak_masjid_saldo'], 0, ',', '.') }}</div>
+                <div class="rk-sub" style="font-size: .72rem;">
+                    Masuk: Rp {{ number_format($ringkasanInfak['infak_masjid_masuk'], 0, ',', '.') }} &middot;
+                    Keluar: Rp {{ number_format($ringkasanInfak['infak_masjid_keluar'], 0, ',', '.') }}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="rk-card rk-stat">
+            <div class="ico"><i class="bi bi-cash-coin"></i></div>
+            <div>
+                <div class="rk-sub">Total Saldo Petty Cash</div>
+                <div class="fs-5 fw-bold">Rp {{ number_format($ringkasanInfak['total_saldo'], 0, ',', '.') }}</div>
+                <div class="rk-sub" style="font-size: .72rem;">
+                    Masuk: Rp {{ number_format($ringkasanInfak['total_masuk'], 0, ',', '.') }} &middot;
+                    Keluar: Rp {{ number_format($ringkasanInfak['total_keluar'], 0, ',', '.') }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- Filter Tanggal & Rayon --}}
 <div class="rk-card rk-card-pad mb-4">
     <form method="GET" action="{{ route('admin.dashboard') }}" class="row g-2 align-items-end">
-        <div class="col-md-6">
-            <label class="form-label small fw-semibold mb-1">Filter Jurnal</label>
-            <select name="jurnal_id" class="form-select form-select-sm" onchange="this.form.submit()">
-                <option value="">Semua Jurnal</option>
-                @foreach ($jurnals as $j)
-                    <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>
-                        {{ $j->nama }} ({{ $j->tanggal_mulai->format('d/m') }}–{{ $j->tanggal_akhir->format('d/m') }})
-                    </option>
-                @endforeach
-            </select>
-        </div>
-        <div class="col-md-6">
-            <label class="form-label small fw-semibold mb-1">Filter Rayon (untuk Statistik Pembiasaan)</label>
-            <select name="rayon_id" class="form-select form-select-sm" onchange="this.form.submit()">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Filter Rayon (Ringkasan Saldo)</label>
+            <select name="rayon_id" class="form-select form-select-sm">
                 <option value="">Semua Rayon</option>
                 @foreach ($rayons as $r)
                     <option value="{{ $r->id }}" @selected($rayonId === $r->id)>{{ $r->nama_rayon }}</option>
                 @endforeach
             </select>
         </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Tanggal Mulai</label>
+            <input type="date" name="tanggal_mulai" value="{{ $tanggalMulai }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Tanggal Akhir</label>
+            <input type="date" name="tanggal_akhir" value="{{ $tanggalAkhir }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-success flex-grow-1">Terapkan</button>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
     </form>
 </div>
 
-{{-- Grafik & Ringkasan Semua Pembiasaan --}}
-<div class="rk-card mb-4">
-    <div class="rk-card-head flex-wrap gap-2">
-        <div>
-            <h2>Statistik Pelaksanaan Pembiasaan</h2>
-            <div class="rk-sub">Jumlah siswa unik &amp; total pelaksanaan untuk setiap pembiasaan</div>
-        </div>
-        <a href="{{ route('admin.export.download', ['jurnal_id' => $jurnalId, 'rayon_id' => $rayonId]) }}" class="btn btn-sm btn-success">
-            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
-        </a>
-    </div>
-    <div class="rk-card-pad">
-        <div style="height: 300px;" class="mb-4">
-            <canvas id="chartPembiasaan"></canvas>
-        </div>
-        <div class="table-responsive">
-            <table class="table rk-table table-sm mb-0">
-                <thead>
-                    <tr>
-                        <th>Pembiasaan</th>
-                        <th>Tipe</th>
-                        <th>Kategori</th>
-                        <th class="text-end">Siswa Melaksanakan</th>
-                        <th class="text-end">Total Pelaksanaan</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($pembiasaanStats as $stat)
-                        <tr>
-                            <td class="fw-semibold">{{ $stat->nama }}</td>
-                            <td><span class="badge text-bg-light border">{{ ucfirst($stat->tipe) }}</span></td>
-                            <td class="text-muted">{{ ucfirst($stat->kategori) }}</td>
-                            <td class="text-end fw-semibold">{{ $stat->total_siswa }}</td>
-                            <td class="text-end">{{ $stat->total_pelaksanaan }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-{{-- Peringkat Infak & Statistik Keterlambatan per Rayon (berdampingan 2 kolom) --}}
 <div class="row g-4">
-    <div class="col-lg-6">
-        <div class="rk-card h-100" id="peringkat-infak">
-            <div class="rk-card-head flex-wrap">
+    {{-- Peringkat Saldo Petty Cash Infak per Rayon --}}
+    <div class="col-lg-7">
+        <div class="rk-card h-100">
+            <div class="rk-card-head flex-wrap gap-2">
                 <div>
-                    <h2>Peringkat Infak per Rayon</h2>
-                    <div class="rk-sub">
-                        {{ $urutanInfak === 'asc' ? 'Nominal paling sedikit ke terbanyak' : 'Nominal terbanyak ke paling sedikit' }}
-                    </div>
+                    <h2>Petty Cash Infak per Rayon</h2>
+                    <div class="rk-sub">Saldo Pagi Berbagi &amp; Infak Masjid</div>
                 </div>
-                <form method="GET" action="{{ route('admin.dashboard') }}#peringkat-infak" class="d-flex align-items-center gap-2 flex-wrap">
-                    @if ($rayonId)
-                        <input type="hidden" name="rayon_id" value="{{ $rayonId }}">
-                    @endif
-                    <input type="hidden" name="urutan_telat" value="{{ $urutanTelat }}">
-                    <select name="jurnal_id" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                        <option value="">Semua Minggu</option>
-                        @foreach ($jurnals as $j)
-                            <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>
-                                {{ $j->nama }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <select name="urutan_infak" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                        <option value="desc" @selected($urutanInfak === 'desc')>Terbanyak</option>
-                        <option value="asc" @selected($urutanInfak === 'asc')>Sedikit</option>
-                    </select>
-                    <a href="{{ route('admin.export.infak', ['jurnal_id' => $jurnalId, 'urutan_infak' => $urutanInfak]) }}" class="btn btn-sm btn-success">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('admin.dashboard', array_merge(request()->query(), ['urutan_infak' => $urutanInfak === 'desc' ? 'asc' : 'desc'])) }}"
+                       class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-down-up me-1"></i>{{ $urutanInfak === 'desc' ? 'Tertinggi' : 'Terendah' }}
+                    </a>
+                    <a href="{{ route('admin.export.infak', ['tanggal_mulai' => $tanggalMulai, 'tanggal_akhir' => $tanggalAkhir, 'urutan_infak' => $urutanInfak]) }}"
+                       class="btn btn-sm btn-success">
                         <i class="bi bi-file-earmark-excel me-1"></i>Export
                     </a>
-                </form>
+                </div>
             </div>
-            <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+            <div class="table-responsive" style="max-height: 440px; overflow-y: auto;">
                 <table class="table rk-table table-sm mb-0">
                     <thead class="sticky-top bg-white">
                         <tr>
                             <th>#</th>
                             <th>Rayon</th>
-                            <th class="text-end">Laporan</th>
-                            <th class="text-end">Total Nominal</th>
+                            <th class="text-end">Pagi Berbagi</th>
+                            <th class="text-end">Infak Masjid</th>
+                            <th class="text-end">Total Saldo</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -157,10 +138,9 @@
                             <tr>
                                 <td>{{ $idx + 1 }}</td>
                                 <td class="fw-semibold">{{ $row->nama_rayon }}</td>
-                                <td class="text-end">{{ $row->jumlah_laporan }}</td>
-                                <td class="text-end fw-semibold text-success">
-                                    Rp {{ number_format((float) $row->total_nominal, 0, ',', '.') }}
-                                </td>
+                                <td class="text-end">Rp {{ number_format($row->saldo_pagi_berbagi, 0, ',', '.') }}</td>
+                                <td class="text-end">Rp {{ number_format($row->saldo_infak_masjid, 0, ',', '.') }}</td>
+                                <td class="text-end fw-semibold text-success">Rp {{ number_format($row->total_saldo, 0, ',', '.') }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -169,43 +149,33 @@
         </div>
     </div>
 
-    <div class="col-lg-6">
-        <div class="rk-card h-100" id="statistik-keterlambatan">
-            <div class="rk-card-head flex-wrap">
+    {{-- Statistik Keterlambatan per Rayon --}}
+    <div class="col-lg-5">
+        <div class="rk-card h-100">
+            <div class="rk-card-head flex-wrap gap-2">
                 <div>
-                    <h2>Statistik Keterlambatan per Rayon</h2>
-                    <div class="rk-sub">Jumlah keterlambatan &amp; siswa terlambat per Rayon</div>
+                    <h2>Keterlambatan per Rayon</h2>
+                    <div class="rk-sub">Jumlah siswa &amp; total kejadian terlambat</div>
                 </div>
-                <form method="GET" action="{{ route('admin.dashboard') }}#statistik-keterlambatan" class="d-flex align-items-center gap-2 flex-wrap">
-                    @if ($rayonId)
-                        <input type="hidden" name="rayon_id" value="{{ $rayonId }}">
-                    @endif
-                    <input type="hidden" name="urutan_infak" value="{{ $urutanInfak }}">
-                    <select name="jurnal_id" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                        <option value="">Semua Minggu</option>
-                        @foreach ($jurnals as $j)
-                            <option value="{{ $j->id }}" @selected($jurnalId === $j->id)>
-                                {{ $j->nama }}
-                            </option>
-                        @endforeach
-                    </select>
-                    <select name="urutan_telat" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-                        <option value="desc" @selected($urutanTelat === 'desc')>Terbanyak</option>
-                        <option value="asc" @selected($urutanTelat === 'asc')>Sedikit</option>
-                    </select>
-                    <a href="{{ route('admin.export.keterlambatan', ['jurnal_id' => $jurnalId, 'urutan_telat' => $urutanTelat]) }}" class="btn btn-sm btn-success">
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('admin.dashboard', array_merge(request()->query(), ['urutan_telat' => $urutanTelat === 'desc' ? 'asc' : 'desc'])) }}"
+                       class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-down-up me-1"></i>{{ $urutanTelat === 'desc' ? 'Terbanyak' : 'Tersedikit' }}
+                    </a>
+                    <a href="{{ route('admin.export.keterlambatan', ['tanggal_mulai' => $tanggalMulai, 'tanggal_akhir' => $tanggalAkhir, 'urutan_telat' => $urutanTelat]) }}"
+                       class="btn btn-sm btn-success">
                         <i class="bi bi-file-earmark-excel me-1"></i>Export
                     </a>
-                </form>
+                </div>
             </div>
-            <div class="table-responsive" style="max-height: 420px; overflow-y: auto;">
+            <div class="table-responsive" style="max-height: 440px; overflow-y: auto;">
                 <table class="table rk-table table-sm mb-0">
                     <thead class="sticky-top bg-white">
                         <tr>
                             <th>#</th>
                             <th>Rayon</th>
                             <th class="text-end">Siswa</th>
-                            <th class="text-end">Total Terlambat</th>
+                            <th class="text-end">Total</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -226,35 +196,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script>
-    const ctx = document.getElementById('chartPembiasaan');
-    if (ctx) {
-        new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: @json($pembiasaanStats->pluck('nama')),
-                datasets: [{
-                    label: 'Jumlah Siswa Melaksanakan',
-                    data: @json($pembiasaanStats->pluck('total_siswa')),
-                    backgroundColor: '#059669',
-                    borderRadius: 6,
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { display: false }
-                },
-                scales: {
-                    y: { beginAtZero: true, ticks: { precision: 0 } },
-                    x: { ticks: { maxRotation: 45, minRotation: 25, font: { size: 10 } } }
-                }
-            }
-        });
-    }
-</script>
-@endpush

@@ -2,65 +2,44 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JadwalPiket;
-use App\Models\Jurnal;
-use App\Models\JurnalIsian;
-use App\Models\Pembiasaan;
+use App\Models\InfakTransaksi;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
 class SiswaDashboardController extends Controller
 {
-    // siswa dashboard: info rayon, notifikasi keterlambatan, progres jurnal, dan jadwal piket
-    public function index(Request $request)
+    /** Siswa dashboard: info rayon, bendahara rayon, keterlambatan, dan ringkasan infak (read-only). */
+    public function index(Request $request): View
     {
-        $siswa = $request->user()->load('rayon.ps');
+        $siswa = $request->user()->load(['rayon.ps', 'rayon.bendahara.user', 'murid']);
         $totalKeterlambatan = $siswa->keterlambatans()->count();
+        $murid = $siswa->murid;
 
-        $jurnals = Jurnal::confirmed()
-            ->orderByDesc('tanggal_mulai')
-            ->orderByDesc('id')
-            ->limit(3)
-            ->get()
-            ->reverse()
-            ->values();
+        $ringkasanInfak = $siswa->rayon_id
+            ? InfakTransaksi::ringkasanSaldo([$siswa->rayon_id])
+            : InfakTransaksi::ringkasanSaldo([]);
 
-        $jumlahHarian = Pembiasaan::where('tipe', Pembiasaan::TIPE_HARIAN)->count();
-        $jumlahMingguan = Pembiasaan::where('tipe', Pembiasaan::TIPE_MINGGUAN)->count();
-
-        $jurnalCards = $jurnals->map(function (Jurnal $jurnal) use ($siswa, $jumlahHarian, $jumlahMingguan) {
-            $jumlahHari = $jurnal->tanggal_mulai->diffInDays($jurnal->tanggal_akhir) + 1;
-            $totalTarget = ($jumlahHarian * $jumlahHari) + $jumlahMingguan;
-            $terisi = JurnalIsian::where('user_id', $siswa->id)
-                ->where('periode_id', $jurnal->id)
-                ->count();
-
-            $persen = $totalTarget > 0 ? min(100, (int) round(($terisi / $totalTarget) * 100)) : 0;
-
-            return [
-                'jurnal' => $jurnal,
-                'terisi' => $terisi,
-                'total' => $totalTarget,
-                'persen' => $persen,
-                'lengkap' => $totalTarget > 0 && $terisi >= $totalTarget,
-            ];
-        });
-
-        $jadwalPiket = collect();
-        if ($siswa->rayon_id) {
-            $jadwalPiket = JadwalPiket::with('siswa')
-                ->where('rayon_id', $siswa->rayon_id)
+        $riwayatInfakTerbaru = $murid
+            ? InfakTransaksi::with(['guru.user', 'creator'])
+                ->where('murid_id', $murid->id)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->limit(5)
                 ->get()
-                ->groupBy('hari');
-        }
+            : collect();
 
-        $daftarHari = JadwalPiket::HARI;
+        $totalInfakPribadi = $murid
+            ? (float) InfakTransaksi::where('murid_id', $murid->id)
+                ->where('tipe_transaksi', InfakTransaksi::TIPE_MASUK)
+                ->sum('nominal')
+            : 0.0;
 
         return view('siswa.dashboard', compact(
             'siswa',
-            'jurnalCards',
             'totalKeterlambatan',
-            'jadwalPiket',
-            'daftarHari'
+            'ringkasanInfak',
+            'riwayatInfakTerbaru',
+            'totalInfakPribadi'
         ));
     }
 }

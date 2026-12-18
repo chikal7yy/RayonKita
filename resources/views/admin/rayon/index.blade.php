@@ -23,6 +23,7 @@
                     <tr>
                         <th>Rayon</th>
                         <th>Pembimbing Siswa</th>
+                        <th>Bendahara Rayon</th>
                         <th>Jumlah Siswa</th>
                         <th class="text-end">Anggota</th>
                     </tr>
@@ -32,6 +33,13 @@
                         <tr>
                             <td class="fw-semibold">{{ $rayon->nama_rayon }}</td>
                             <td>{{ $rayon->ps?->name ?? '-' }}</td>
+                            <td>
+                                @if ($rayon->bendahara?->user)
+                                    <span class="badge text-bg-success">{{ $rayon->bendahara->user->name }}</span>
+                                @else
+                                    <span class="text-muted small">Belum ditentukan</span>
+                                @endif
+                            </td>
                             <td>{{ $rayon->siswas_count }} siswa</td>
                             <td class="text-end">
                                 <a href="{{ route('admin.rayon.show', $rayon) }}" class="btn btn-sm btn-success">
